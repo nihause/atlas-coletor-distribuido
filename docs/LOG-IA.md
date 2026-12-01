@@ -1,3 +1,10 @@
+## 2026-12-01 · Claude Sonnet 5.5 · Documento original do DataJud no registro enviado ao Radar
+- **Pedido:** coleta completa na origem, sem descartar campos, com prova de transferência preservando a informação.
+- **Causa / motivo:** `normalize.record` reduzia o `_source` a um resumo (perdia sistema/formato no Radar, `valor`/`codigo` de complementos, campos novos do DataJud).
+- **Mudou:** `collectors/normalize.py` (campo `documento`, teto 4 MB), `worker.py` (`_lotes_datajud`, lotes por itens e bytes), `tests/test_documento_integral.py`, `docs/CHANGELOG.md`. No Radar: `ingestao_doc_de_atlas` prefere o original.
+- **Testado:** pytest 92 aprovados, 2 omitidos (3 novos). Prova: 300 documentos reais já guardados no Radar passaram por `record()` (Python) → JSON → `ingestao_doc_de_atlas` (PHP): 300 idênticos ao original; sem o campo `documento`, a versão reduzida diferia em 300 de 300. NÃO testado: envio HTTP real a um Radar de homologação, instaladores Windows/Ubuntu, atualização assinada.
+- **Atenção:** branch de desenvolvimento, versão não alterada em `pyproject.toml`; release exige homologação e assinatura.
+
 ## 2026-11-17 · Codex/GPT-6 · Publicação da versão 0.2.5 e skill de atualização
 - **Pedido:** disponibilizar atualização aos computadores e guardar skill para próximas versões do Atlas Coletor.
 - **Causa / motivo:** o aplicativo verifica Releases assinados; o commit isolado não gera atualização disponível.

@@ -3,6 +3,7 @@ Baseado em collector/processors/normalize.py do Atlas, mantido igual para que o 
 from __future__ import annotations
 
 
+import json
 import re
 from datetime import datetime, timezone
 
@@ -34,6 +35,9 @@ def _flat(v) -> list[dict]:
     return out
 
 
+MAX_DOCUMENTO = 4 * 1024 * 1024   # acima disso só o registro reduzido segue (o Radar tem o mesmo teto)
+
+
 def record(hit: dict) -> dict | None:
     src = hit.get("_source", {})
     cnj = re.sub(r"\D", "", str(src.get("numeroProcesso", "")))
@@ -58,4 +62,6 @@ def record(hit: dict) -> dict | None:
         "data_ajuizamento": _dt(src.get("dataAjuizamento")), "sistema": _s((src.get("sistema") or {}).get("nome"), 60),
         "formato": _s((src.get("formato") or {}).get("nome"), 30), "nivel_sigilo": sig,
         "source_updated_at": _dt(src.get("dataHoraUltimaAtualizacao")), "movimentos": movs,
+        # Documento original do DataJud, sem descarte de campos (o registro acima é só um resumo conferível).
+        "documento": src if len(json.dumps(src, ensure_ascii=False, separators=(",", ":"))) <= MAX_DOCUMENTO else None,
     }

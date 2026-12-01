@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.2.6-dev — em desenvolvimento (branch `feat/documento-integral`, não publicada)
+
+- Cada registro do DataJud agora leva `documento`: o `_source` original completo, sem descarte de campos (até 4 MB; acima disso só o resumo segue). O resumo reduzido continua para conferência. O Radar usa o original quando ele confere com o número do processo e mantém a regra de sigilo.
+- Lotes de resultados limitados por itens (25) e por tamanho (~3 MB), para caber no limite de 8 MB por requisição do Radar. Chaves de lote passam a usar o índice inicial (`d<início>-<qtd>`); checkpoints de versões anteriores não são reaproveitados para lotes já enviados.
+- Requer o Radar com `ingestao_doc_de_atlas` atualizado (campo `documento` ignorado por servidores antigos, sem erro).
+
 ## 0.2.5 — preparada, ainda não publicada
 
 - Início da coleta dez segundos após abrir, cancelável por interação na janela.
