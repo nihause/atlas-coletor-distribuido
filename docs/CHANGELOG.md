@@ -1,3 +1,13 @@
+## 0.2.8 — 2026-12-02 — pré-lançamento
+
+- DJEN entrega páginas incrementalmente, preservando validação das partições e checkpoint final.
+- Lotes privados duráveis antes do envio; retomada sem nova consulta DataJud quando há original completo recente no cache.
+- Chaves por conteúdo, compatibilidade com checkpoint DJEN antigo, controle por bytes e Retry-After em data HTTP.
+- Complementação da pré-importação pelo Radar, por tribunal e reserva compartilhada, sem alterar contrato 1.
+- Indicadores distinguem publicações, CNJs, requisições e reaproveitamento local.
+- CI de upgrades ampliado para todas as versões com pacotes publicados nas duas plataformas.
+- Limitações e impedimentos de estabilidade: [coleta integrada](COLETA-INTEGRADA.md).
+
 # Histórico de versões
 
 ## 0.2.6 — pré-lançamento

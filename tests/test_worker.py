@@ -278,7 +278,7 @@ async def test_upgrade_reenvia_original_mesmo_com_checkpoint_de_resumo(cfg, mund
         w.ck.salvar(tarefa.model_dump(mode="json"), ["d0-1"])
         await w._executar(tarefa)
         assert enviados and enviados[0]["documento"] == fontes.datajud[cnj]
-        assert "integral-v1-0-1" in srv.tarefas[29]["lotes"]
+        assert any(k.startswith("integral-v2-") for k in srv.tarefas[29]["lotes"])
         assert srv.tarefas[29]["status"] == "concluida"
     finally:
         await client.aclose()
