@@ -53,3 +53,11 @@ Testes automatizados cobrem GitHub simulado, versão atual/nova, token separado,
 Não foi executada instalação elevada real, atualização entre dois Releases reais, reinício/reconexão real no PC1, bandeja/autostart GNOME nem teste Windows. Não declarar o fluxo completo homologado antes desses testes. A configuração do PC1 não foi lida nem alterada.
 
 Referências técnicas: [Ed25519 / cryptography](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ed25519/) e [segurança do GitHub Actions](https://docs.github.com/en/actions/how-tos/secure-your-work).
+
+## Pré-lançamento 0.2.6
+
+A publicação de tags passa a criar **pré-lançamentos**, com `--latest=false`. A estável 0.2.5 continua no canal automático; os clientes antigos usam `/releases/latest` e não oferecem pré-lançamentos. Promover uma versão para estável exige uma decisão posterior, sem sobrescrever tag ou pacote.
+
+Para testar 0.2.6: concluir as tarefas e fechar o Atlas; baixar o instalador da página oficial do pré-lançamento, verificar os manifestos assinados/checksums e instalar sobre a versão anterior no mesmo local. Windows usa o mesmo AppId e instalação por usuário; Ubuntu 24.04 usa o pacote `atlas-coletor` pelo instalador de pacotes (com autorização local). Manter o mesmo usuário, `--env` e diretório de instalação. Não apagar nem recriar a configuração. Preferências, logs, checkpoints e pendências ficam fora dos pacotes. A versão 0.2.1 exige instalação manual para entrar no fluxo assinado; não executar dois coletores simultâneos.
+
+O CI instala a 0.2.5 oficial antes da nova versão e compara arquivos sentinela de configuração, preferências, checkpoint, documento pendente e log; abre somente diagnóstico sem coleta. Não representa teste em todos os PCs ou homologação de backup/restauração de dados reais.

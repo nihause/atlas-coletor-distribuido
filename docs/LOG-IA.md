@@ -1,3 +1,31 @@
+## 2026-12-02 · Codex/GPT-6 · Preparar pré-lançamento e upgrade preservando estado
+- **Pedido:** finalizar 0.2.6, revisar PR #2 e publicar instaladores como pré-lançamento, mantendo dados/configurações antigos.
+- **Causa / motivo:** checkpoints antigos de resumos poderiam pular envio integral; publicação por tag criava Release estável automaticamente; teste nativo apenas reinstalava a mesma versão.
+- **Mudou:** worker usa chave integral-v1 para lotes novos; regressão de checkpoint antigo; scripts de upgrade Windows/Ubuntu com 0.2.5 real e sentinelas de configuração, preferências, checkpoint, pendência e log. Workflow publica como pré-lançamento sem alterar latest. CHANGELOG/ATUALIZACOES atualizados.
+- **Testado:** revisão do diff do PR; suíte local em execução e CI do novo upgrade a acompanhar. Primeira execução detectou erro somente na asserção da fixture (_source já normalizado pelo fake), corrigido. Não executada atualização nos PCs físicos nem validado aplicativo Office externo.
+- **Atenção:** publicar somente após CI aprovado e conferir assinaturas; clients antigos ignoram pré-lançamentos, instalação manual preservando os caminhos existentes. Documentos públicos grandes continuam privados e pendentes, sem transporte fragmentado ou resumo falso.
+
+## 2026-12-02 · Codex/GPT-6 · CI e publicação da branch confirmados
+- **Pedido:** confirmar a publicação da versão preparada e a integração com admissão Radar.
+- **Causa / motivo:** branch publicada não equivale a Release nem instalação nos computadores.
+- **Mudou:** registro de validação e publicação atualizado; código 0.2.6 preservado no commit 3588a9a, branch feat/admissao-com-assunto, PR #2 em rascunho.
+- **Testado:** CI 46887912936 concluído com sucesso: Linux 121 aprovados/1 omitido; Windows 122 aprovados; segurança, pacote DEB e instalador Windows aprovados. Radar homologado por HTTP: 13 verificações, incluindo executor Atlas autenticado mantido após promoção, documentos íntegros, repetição, Office e paginação. Não repetidas suítes Python nesta atualização exclusivamente documental.
+- **Atenção:** Release estável permanece 0.2.5; não publicada Release 0.2.6 nem comprovada atualização de PC físico. Transporte de original grande, acurácia jurídica e persistência no aplicativo Office externo continuam pendentes. Nenhum dado processual ou segredo incluído.
+
+## 2026-12-02 · Codex/GPT-6 · Preservação integral e admissão com assunto
+- **Pedido:** integrar o Atlas ao bloqueio real de novos processos sem assunto no Radar, preservando documentos e compatibilidade Windows/Ubuntu.
+- **Causa / motivo:** original acima de 4 MB virava resumo; tamanho por caracteres subestimava UTF-8. Recepção não poderia parecer aprovação definitiva.
+- **Mudou:** `collectors/normalize.py` exige original integral no transporte; `collectors/datajud.py` preserva original público grande, falha sem concluir resumo e valida total; `worker.py` grava pendência privada/deduplicada e conta bytes; testes ampliados; versão preparada 0.2.6 em pyproject e __init__; `docs/ADMISSAO-RADAR.md` e CHANGELOG. Mantido histórico bba760d.
+- **Testado:** pytest com Qt offscreen: 121 aprovados, 1 omitido (Windows nativo neste Linux); CI remoto será registrado após execução. Contrato normalizado Python → HTTP PHP em homologação: 12 verificações, incluindo original idêntico, repetição, promoção local e Office/paginação/acesso; Radar: 35 verificações integradas e 27 de eventos. NÃO testados instalação física/atualização dos PCs, persistência no aplicativo Office externo ou transporte fragmentado de original grande.
+- **Atenção:** branch de desenvolvimento, sem Release; nenhum aplicativo instalado em outro computador. Pendência grande exige evolução do transporte; não confundir falha retomável com entrega concluída. Nenhum dado processual, banco ou configuração privada incluído no commit.
+
+## 2026-12-01 · Claude Sonnet 5.5 · Documento original do DataJud no registro enviado ao Radar
+- **Pedido:** coleta completa na origem, sem descartar campos, com prova de transferência preservando a informação.
+- **Causa / motivo:** `normalize.record` reduzia o `_source` a um resumo (perdia sistema/formato no Radar, `valor`/`codigo` de complementos, campos novos do DataJud).
+- **Mudou:** `collectors/normalize.py` (campo `documento`, teto 4 MB), `worker.py` (`_lotes_datajud`, lotes por itens e bytes), `tests/test_documento_integral.py`, `docs/CHANGELOG.md`. No Radar: `ingestao_doc_de_atlas` prefere o original.
+- **Testado:** pytest 92 aprovados, 2 omitidos (3 novos). Prova: 300 documentos reais já guardados no Radar passaram por `record()` (Python) → JSON → `ingestao_doc_de_atlas` (PHP): 300 idênticos ao original; sem o campo `documento`, a versão reduzida diferia em 300 de 300. NÃO testado: envio HTTP real a um Radar de homologação, instaladores Windows/Ubuntu, atualização assinada.
+- **Atenção:** branch de desenvolvimento, versão não alterada em `pyproject.toml`; release exige homologação e assinatura.
+
 ## 2026-11-17 · Codex/GPT-6 · Publicação da versão 0.2.5 e skill de atualização
 - **Pedido:** disponibilizar atualização aos computadores e guardar skill para próximas versões do Atlas Coletor.
 - **Causa / motivo:** o aplicativo verifica Releases assinados; o commit isolado não gera atualização disponível.

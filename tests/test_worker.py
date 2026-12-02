@@ -257,3 +257,28 @@ async def test_quatro_computadores_ao_mesmo_tempo_sem_duplicar(cfg, mundo, tmp_p
     assert all(v == 1 for v in srv.itens_gravados.values()) and len(srv.itens_gravados) == 8 * 180      # cada tarefa gravou seus itens uma vez
     vagas = sorted(srv.vagas["djen"])
     assert min(b - a for a, b in zip(vagas, vagas[1:])) >= 60 / 15 - 1e-6      # e o limite global foi respeitado pelos quatro
+
+
+async def test_upgrade_reenvia_original_mesmo_com_checkpoint_de_resumo(cfg, mundo):
+    from atlas_worker.tasks import Tarefa
+    _, srv, fontes = mundo
+    cnj = "00000000000000000001"
+    fontes.datajud = {cnj: doc(cnj)}
+    srv.adicionar_datajud(29, [cnj])
+    w, client = novo_worker(cfg, mundo)
+    enviados = []
+    anterior = client.resultados
+    async def observar(tid, token, chave, registros):
+        enviados.extend(registros)
+        return await anterior(tid, token, chave, registros)
+    client.resultados = observar
+    try:
+        await w.iniciar()
+        tarefa = Tarefa.model_validate((await client.reservar(["datajud_lote"]))["tarefa"])
+        w.ck.salvar(tarefa.model_dump(mode="json"), ["d0-1"])
+        await w._executar(tarefa)
+        assert enviados and enviados[0]["documento"] == fontes.datajud[cnj]
+        assert "integral-v1-0-1" in srv.tarefas[29]["lotes"]
+        assert srv.tarefas[29]["status"] == "concluida"
+    finally:
+        await client.aclose()

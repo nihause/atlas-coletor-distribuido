@@ -3,12 +3,13 @@ esgotado NÃO reduzem o lote (a lentidão é do servidor do CNJ, não do tamanho
 from __future__ import annotations
 
 import logging
+import re
 
 import httpx
 
 from ..tasks import ParamsDatajudLote
 from .limite import Limitador, Resposta
-from .normalize import record
+from .normalize import DocumentoAcimaLimite, record
 
 log = logging.getLogger("atlas_worker.datajud")
 BASE = "https://api-publica.datajud.cnj.jus.br"
@@ -19,9 +20,10 @@ class LoteIncompleto(Exception):
 
 
 class DataJud:
-    def __init__(self, limitador: Limitador, http: httpx.AsyncClient, api_key: str, progresso=None):
+    def __init__(self, limitador: Limitador, http: httpx.AsyncClient, api_key: str, progresso=None, preservar=None):
         self.lim, self.http, self.api_key = limitador, http, api_key
         self.progresso = progresso
+        self.preservar = preservar
         self.consultas = 0
 
     async def _buscar(self, alias: str, cnjs: list[str]) -> list[dict]:
@@ -44,12 +46,14 @@ class DataJud:
         j = r.corpo or {}
         hits = (j.get("hits") or {}).get("hits")
         total = (j.get("hits") or {}).get("total")
-        if hits is None or total is None or j.get("timed_out") or (j.get("_shards") or {}).get("failed"):
+        if not isinstance(hits, list) or total is None or j.get("error") or j.get("timed_out") or (j.get("_shards") or {}).get("failed"):
             raise LoteIncompleto("resposta do DataJud incompleta")
         if self.progresso:
             self.progresso(fase="Lendo registros do DataJud", paginas=self.consultas, lidos=len(hits))
         esperado = total.get("value") if isinstance(total, dict) else total
-        incompleto = (esperado is not None and esperado > len(hits)) or (isinstance(total, dict) and total.get("relation", "eq") != "eq")
+        if not isinstance(esperado, int) or isinstance(esperado, bool) or esperado < len(hits):
+            raise LoteIncompleto("total de documentos do DataJud inconsistente")
+        incompleto = (esperado > len(hits)) or (isinstance(total, dict) and total.get("relation", "eq") != "eq")
         if incompleto:
             if len(cnjs) < 2:
                 raise LoteIncompleto("resposta incompleta para um único processo")
@@ -63,7 +67,19 @@ class DataJud:
         regs: list[dict] = []
         achados: set[str] = set()
         for h in await self._buscar(p.alias, list(p.cnjs)):
-            rec = record(h)
+            original = h.get("_source") or {}
+            numero = re.sub(r"\D", "", str(original.get("numeroProcesso", "")))
+            if numero not in pedidos:
+                continue
+            if int(original.get("nivelSigilo") or 0) > 0:
+                achados.add(numero)  # não salva nem envia documento restrito
+                continue
+            try:
+                rec = record(h)
+            except DocumentoAcimaLimite as e:
+                if self.preservar:
+                    self.preservar(original)
+                raise LoteIncompleto("Documento integral excede o transporte; tarefa pendente, sem envio reduzido.") from e
             if rec and rec["numero_cnj"] in pedidos and rec["nivel_sigilo"] == 0:
                 regs.append(rec)
                 achados.add(rec["numero_cnj"])

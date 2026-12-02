@@ -3,6 +3,7 @@ Baseado em collector/processors/normalize.py do Atlas, mantido igual para que o 
 from __future__ import annotations
 
 
+import json
 import re
 from datetime import datetime, timezone
 
@@ -34,12 +35,22 @@ def _flat(v) -> list[dict]:
     return out
 
 
+MAX_DOCUMENTO = 4 * 1024 * 1024   # bytes UTF-8; acima disso o lote fica pendente, nunca segue reduzido
+
+
+class DocumentoAcimaLimite(ValueError):
+    """O original deve ser preservado localmente e a tarefa não pode ser confirmada."""
+
+
+
 def record(hit: dict) -> dict | None:
     src = hit.get("_source", {})
     cnj = re.sub(r"\D", "", str(src.get("numeroProcesso", "")))
     if len(cnj) != 20:
         return None
     sig = int(src.get("nivelSigilo") or 0)
+    if len(json.dumps(src, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) > MAX_DOCUMENTO:
+        raise DocumentoAcimaLimite("Documento integral acima do limite de transporte; não enviado como resumo.")
     org = src.get("orgaoJulgador") or {}
     classe = src.get("classe") or {}
     movs = []
@@ -58,4 +69,7 @@ def record(hit: dict) -> dict | None:
         "data_ajuizamento": _dt(src.get("dataAjuizamento")), "sistema": _s((src.get("sistema") or {}).get("nome"), 60),
         "formato": _s((src.get("formato") or {}).get("nome"), 30), "nivel_sigilo": sig,
         "source_updated_at": _dt(src.get("dataHoraUltimaAtualizacao")), "movimentos": movs,
+        # Documento original do DataJud, sem descarte de campos (o registro acima é só um resumo conferível).
+        "documento": src,
+        "admissao": "aguardando_validacao_radar",
     }

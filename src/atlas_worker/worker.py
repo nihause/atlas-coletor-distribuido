@@ -4,6 +4,8 @@ atual é devolvida sem penalidade; ao perder a reserva (409) ela é abandonada s
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import logging
 import time
 from collections import deque
@@ -283,23 +285,45 @@ class Worker:
         self.metrics.requisicoes["djen"] += limite.requisicoes
         return {"particoes_verificadas": True, "itens_enviados": ctx.itens_enviados, "total_itens": d.total_itens, "paginas": d.paginas, "dividida": d.dividida, "duracao_s": int(time.monotonic() - ctx.inicio)}
 
+    @staticmethod
+    def _lotes_datajud(regs: list[dict], max_itens: int = 25, max_bytes: int = 3 * 1024 * 1024):
+        """Lotes de até 25 registros e ~3 MB (o Radar aceita 8 MB por requisição). @return [(índice inicial, registros)]"""
+        lotes, atual, ini, tam = [], [], 0, 0
+        for i, r in enumerate(regs):
+            t = len(json.dumps(r, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+            if atual and (len(atual) >= max_itens or tam + t > max_bytes):
+                lotes.append((ini, atual)); atual, ini, tam = [], i, 0
+            atual.append(r); tam += t
+        if atual:
+            lotes.append((ini, atual))
+        return lotes
+
+    def _preservar_documento(self, documento: dict) -> None:
+        """Somente públicos; arquivo privado e idempotente, fora de logs e checkpoints de confirmação."""
+        from .config_store import atomic_private
+        if int(documento.get("nivelSigilo") or 0) > 0:
+            raise ValueError("Documento restrito não pode ser preservado pelo coletor.")
+        conteudo = json.dumps(documento, ensure_ascii=False, separators=(",", ":"))
+        chave = hashlib.sha256(conteudo.encode("utf-8")).hexdigest()
+        atomic_private(self.cfg.state_dir / "pre-importacao" / f"{chave}.json", conteudo)
+
     async def _datajud(self, ctx: Contexto) -> dict:
         p = ctx.tarefa.datajud()
         if not self.cfg.datajud_api_key.get_secret_value():
             raise Rejected("DATAJUD_API_KEY não configurada neste computador")
         progresso = lambda **dados: self.atualizar_progresso(ctx, **dados)
         limite = Limitador(self.client, "datajud", self._sleep, progresso=progresso)
-        regs, nao = await DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso).lote(p)
-        for i in range(0, len(regs), 25):
+        regs, nao = await DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso, preservar=self._preservar_documento).lote(p)
+        for i, lote in self._lotes_datajud(regs):
             self._checar_pausa()
-            chave = f"d{i // 25}-{len(regs[i:i + 25])}"
+            chave = f"integral-v1-{i}-{len(lote)}"   # não reutiliza confirmação de resumo das versões anteriores
             if chave not in ctx.lotes_ok:
                 self.atualizar_progresso(ctx, fase="Enviando lote ao Radar")
-                await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, regs[i:i + 25])
+                await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, lote)
                 ctx.lotes_ok.append(chave)
-                self.metrics.itens_enviados += len(regs[i:i + 25])
+                self.metrics.itens_enviados += len(lote)
                 self.ck.salvar(ctx.tarefa.model_dump(mode="json"), ctx.lotes_ok)
-            ctx.itens_enviados += len(regs[i:i + 25])
+            ctx.itens_enviados += len(lote)
             self.atualizar_progresso(ctx, fase="Lote confirmado pelo Radar")
         self.metrics.requisicoes["datajud"] += limite.requisicoes
         return {"encontrados": sorted({r["numero_cnj"] for r in regs}), "nao_localizados": nao, "itens_enviados": ctx.itens_enviados}
