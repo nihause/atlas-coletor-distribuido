@@ -16,10 +16,11 @@ with tempfile.TemporaryDirectory(prefix='atlas-install-') as tmp:
         default_state_dir()/'logs'/'worker.log':b'log de teste preservado\n'}
     for path,data in sentinelas.items():
         path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
-    anterior=next(Path(os.environ['ATLAS_PREVIOUS_PACKAGES']).glob('*.exe'))
-    subprocess.run([str(anterior),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR='+str(dest)],check=True,timeout=180)
-    assert all(path.read_bytes()==data for path,data in sentinelas.items())
-    for _ in range(2):
+    anteriores=sorted(Path(os.environ['ATLAS_PREVIOUS_PACKAGES']).rglob('*.exe'))
+    assert len(anteriores)==3, 'Exigir todas as três versões Windows publicadas'
+    for anterior in anteriores:
+        subprocess.run([str(anterior),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR='+str(dest)],check=True,timeout=180)
+        assert all(path.read_bytes()==data for path,data in sentinelas.items())
         subprocess.run([str(package),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR='+str(dest)],check=True,timeout=180)
         result=root/'resultado.json'
         subprocess.run([str(dest/'atlas-coletor.exe'),'--diagnostico-instalacao',str(result)],check=True,timeout=60)
@@ -32,4 +33,4 @@ with tempfile.TemporaryDirectory(prefix='atlas-install-') as tmp:
     subprocess.run([str(dest/'unins000.exe'),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'],check=True,timeout=90)
     assert all(path.read_bytes()==data for path,data in sentinelas.items())
     for path in sentinelas:path.unlink()
-print('Upgrade 0.2.5, GUI, reinstalação e desinstalação verificados; configuração, preferências, checkpoints, pendências e logs preservados; nenhuma coleta iniciada.')
+print('Upgrades 0.2.4/0.2.5/0.2.6, GUI, reinstalação e desinstalação verificados; configuração, preferências, checkpoints, pendências e logs preservados; nenhuma coleta iniciada.')

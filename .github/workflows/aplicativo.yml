@@ -45,7 +45,9 @@ jobs:
           ATLAS_PACKAGES: /tmp/atlas-packages
           QT_QPA_PLATFORM: offscreen
         run: |
-          gh release download v0.2.5 --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir "$ATLAS_PREVIOUS_PACKAGES"
+          for version in v0.2.2 v0.2.3 v0.2.4 v0.2.5 v0.2.6; do
+            gh release download "$version" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir "$ATLAS_PREVIOUS_PACKAGES/$version"
+          done
           python scripts/testar-instalador-linux.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -75,7 +77,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ATLAS_PREVIOUS_PACKAGES: ${{ runner.temp }}/atlas-anterior
         run: |
-          gh release download v0.2.5 --repo "$env:GITHUB_REPOSITORY" --pattern '*windows_amd64.exe' --dir "$env:ATLAS_PREVIOUS_PACKAGES"
+          foreach ($version in @('v0.2.4', 'v0.2.5', 'v0.2.6')) {
+            gh release download $version --repo "$env:GITHUB_REPOSITORY" --pattern '*windows_amd64.exe' --dir "$env:ATLAS_PREVIOUS_PACKAGES/$version"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
           python scripts/testar-instalador-windows.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

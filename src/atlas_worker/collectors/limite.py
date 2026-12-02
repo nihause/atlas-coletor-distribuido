@@ -6,12 +6,25 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from ..client import ClientError, RadarClient
 
 log = logging.getLogger("atlas_worker.limite")
+
+
+def retry_after(value: str | None) -> int | None:
+    if not value:
+        return None
+    if value.isdigit():
+        return int(value)
+    try:
+        return max(0, int((parsedate_to_datetime(value) - datetime.now(timezone.utc)).total_seconds()) + 1)
+    except (ValueError, TypeError, OverflowError):
+        return None
 
 
 class FonteIndisponivel(Exception):
@@ -45,7 +58,11 @@ class Limitador:
                 raise FonteIndisponivel(f"{self.fonte}: espera acumulada acima de {self.max_espera:.0f}s ({v.get('motivo', 'limite')})")
             if self.progresso:
                 self.progresso(fase=f"Aguardando limite global de {self.fonte} ({espera:.0f} s)")
-            await self._sleep(min(espera, 60.0))
+            restante = espera
+            while restante > 0:
+                parcela = min(restante, 60.0)
+                await self._sleep(parcela)
+                restante -= parcela
             if not v.get("pausa"):
                 return   # a vaga foi reservada para este instante: pode ir
 

@@ -1,3 +1,10 @@
+## 2026-12-02 · Codex/GPT-6 · Preparar coleta integrada 0.2.8
+- **Pedido:** implementar DJEN principal/DataJud complementar, preservar bloqueio e estado local, publicar versão assinada.
+- **Causa / motivo:** páginas aguardavam o dia inteiro; pré-importação não era reservada ao Atlas; retomar DataJud repetia consulta e envio não tinha spool integral prévio.
+- **Mudou:** coletores/worker/checkpoint, versão 0.2.8, testes e workflow de upgrades anteriores. Cache completo público por CNJ, entrega privada antes da rede, confirmação antes de checkpoint, retomada automática e indicadores separados. `COLETA-INTEGRADA.md` e changelog documentam fluxo/limites. Radar alterado separadamente, sem Office.
+- **Testado:** suíte local 128 aprovados/um nativo Windows omitido antes da regressão adicional de checkpoint antigo; validação final/CI/publicação serão registradas após conclusão. Testes sem rede. Não instalados PCs físicos nem feita consulta externa forçada.
+- **Atenção:** v0.2.7/v0.2.8 não existiam na consulta inicial; v0.2.6 pré-lançamento e v0.2.5 estável. Publicar 0.2.8 como pré-lançamento: DataJud indisponível, originais grandes e homologação física pendentes. Não declarar inteligência jurídica integralmente resolvida; Atlas servidor protegido não foi acessado.
+
 ## 2026-12-02 · Codex/GPT-6 · Publicar 0.2.6 como pré-lançamento assinado
 - **Pedido:** finalizar PR #2, publicar instaladores Windows/Ubuntu e preservar instalações anteriores.
 - **Causa / motivo:** confirmar upgrade real e impedir checkpoint antigo de resumo de dispensar documento integral; manter estável separada do pré-lançamento.

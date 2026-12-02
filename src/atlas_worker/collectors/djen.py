@@ -3,6 +3,7 @@ itens, divisão do período quando a fonte acusa 10 mil ou mais, prova de comple
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import re
 from collections.abc import AsyncIterator
@@ -11,7 +12,7 @@ from datetime import date, timedelta
 import httpx
 
 from ..tasks import ParamsDjenJanela, normalizar
-from .limite import FonteIndisponivel, Limitador, Resposta
+from .limite import FonteIndisponivel, Limitador, Resposta, retry_after
 
 log = logging.getLogger("atlas_worker.djen")
 DJEN_URL = "https://comunicaapi.pje.jus.br/api/v1/comunicacao"
@@ -64,6 +65,8 @@ class Djen:
         self.paginas = 0
         self.dividida = False
         self.total_itens = 0
+        self.cnjs: set[str] = set()
+        self.publicacoes_distintas = 0
 
     async def _pagina(self, params: dict) -> dict:
         async def fazer() -> Resposta:
@@ -78,7 +81,7 @@ class Djen:
                 corpo = r.json() if r.status_code == 200 else None
             except ValueError:
                 corpo = None
-            return Resposta(r.status_code if (r.status_code != 200 or corpo is not None) else 502, corpo, int(ra) if ra and ra.isdigit() else None)
+            return Resposta(r.status_code if (r.status_code != 200 or corpo is not None) else 502, corpo, retry_after(ra))
 
         r = await self.lim.requisitar(fazer)
         self.paginas += 1
@@ -126,7 +129,7 @@ class Djen:
                 yield it
 
     async def _paginar_dia(self, base: dict, dia: date) -> AsyncIterator[dict]:
-        itens: list[dict] = []
+        recebidos = 0
         vistos: set[int] = set()
         total = None
         for pagina in range(1, MAX_PAGINAS + 1):
@@ -136,7 +139,7 @@ class Djen:
                 total = int(j["count"])
             if self.progresso:
                 self.progresso(fase="Lendo publicações do DJEN", paginas=self.paginas, lidos=len(lote))
-            if (pagina == 1 and total is not None and total >= LIMITE_COUNT) or len(itens) + len(lote) >= LIMITE_COUNT:
+            if (pagina == 1 and total is not None and total >= LIMITE_COUNT) or recebidos + len(lote) >= LIMITE_COUNT:
                 # Descarta a amostra antes de repartir: não a envia como se fosse o dia completo.
                 async for it in self._repartir(base, dia):
                     yield it
@@ -151,12 +154,14 @@ class Djen:
                     novos.append(it)
             if lote and not novos:
                 raise ErroDjen(f"paginação repetiu itens na página {pagina}")
-            itens += novos
+            recebidos += len(novos)
+            # Cada página pode ser persistida/complementada antes do fim do dia.
+            # A tarefa só conclui após a prova de completude de todas as partições.
+            for it in novos:
+                yield it
             if len(lote) < POR_PAGINA:
-                if total is not None and len(itens) < total:
-                    raise ErroDjen(f"resposta incompleta do DJEN: recebidos {len(itens)} de {total}")
-                for it in itens:
-                    yield it
+                if total is not None and recebidos < total:
+                    raise ErroDjen(f"resposta incompleta do DJEN: recebidos {recebidos} de {total}")
                 return
         raise ErroDjen("consulta excedeu o limite de páginas")
 
@@ -182,6 +187,10 @@ class Djen:
                 if iid <= 0 or iid in vistos or not aceita(consulta.filtro, it):
                     continue
                 vistos.add(iid)
+                self.publicacoes_distintas += 1
+                cnj = re.sub(r"\D", "", str(it.get("numero_processo") or ""))
+                if len(cnj) == 20:
+                    self.cnjs.add(cnj)
                 pronto.append({"q": q, "item": it})
                 if self.progresso:
                     self.progresso(fase="Selecionando publicações do favorito", encontrados=1)
@@ -193,5 +202,5 @@ class Djen:
 
     @staticmethod
     def _chave(idx: int, lote: list[dict]) -> str:
-        h = hashlib.sha1(",".join(str(x["item"]["id"]) for x in lote).encode()).hexdigest()[:10]
-        return f"{idx}-{h}"
+        h = hashlib.sha256(json.dumps(lote, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()[:24]
+        return f"djen-v2-{h}"

@@ -61,3 +61,7 @@ A publicação de tags passa a criar **pré-lançamentos**, com `--latest=false`
 Para testar 0.2.6: concluir as tarefas e fechar o Atlas; baixar o instalador da página oficial do pré-lançamento, verificar os manifestos assinados/checksums e instalar sobre a versão anterior no mesmo local. Windows usa o mesmo AppId e instalação por usuário; Ubuntu 24.04 usa o pacote `atlas-coletor` pelo instalador de pacotes (com autorização local). Manter o mesmo usuário, `--env` e diretório de instalação. Não apagar nem recriar a configuração. Preferências, logs, checkpoints e pendências ficam fora dos pacotes. A versão 0.2.1 exige instalação manual para entrar no fluxo assinado; não executar dois coletores simultâneos.
 
 O CI instala a 0.2.5 oficial antes da nova versão e compara arquivos sentinela de configuração, preferências, checkpoint, documento pendente e log; abre somente diagnóstico sem coleta. Não representa teste em todos os PCs ou homologação de backup/restauração de dados reais.
+
+## Pré-lançamento 0.2.8
+
+Mantém o canal estável separado. Veja [coleta integrada](COLETA-INTEGRADA.md) para cache, filas privadas, retomada e limites. O CI cobre todas as versões publicadas com pacote compatível. Instalação em PCs físicos continua uma ação local autorizada pelo usuário, sem apagar configuração/dados.

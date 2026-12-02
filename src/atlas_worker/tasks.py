@@ -68,6 +68,7 @@ class ParamsDatajudLote(_Estrito):
     alias: Annotated[str, StringConstraints(pattern=r"^api_publica_[a-z0-9]+$")]
     cnjs: list[Cnj] = Field(min_length=1, max_length=50)
     ids: list[int] = []
+    cache_max_age_s: int = Field(default=3600, ge=0, le=86400)
 
 
 class Tarefa(_Estrito):

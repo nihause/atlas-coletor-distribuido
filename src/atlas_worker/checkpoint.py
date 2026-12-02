@@ -3,7 +3,7 @@ O servidor é a fonte da verdade (reserva, checkpoint do favorito, idempotência
 from __future__ import annotations
 
 import json
-import os
+from .config_store import atomic_private
 from pathlib import Path
 
 
@@ -16,9 +16,7 @@ class Checkpoint:
         return self.dir / f"{int(tarefa_id)}.json"
 
     def salvar(self, tarefa: dict, lotes_ok: list[str]) -> None:
-        tmp = self._p(tarefa["id"]).with_suffix(".tmp")
-        tmp.write_text(json.dumps({"tarefa": tarefa, "lotes_ok": sorted(lotes_ok)}), encoding="utf-8")
-        os.replace(tmp, self._p(tarefa["id"]))   # troca atômica: nunca fica meio gravado
+        atomic_private(self._p(tarefa["id"]), json.dumps({"tarefa": tarefa, "lotes_ok": sorted(lotes_ok)}))
 
     def carregar(self, tarefa_id: int) -> list[str]:
         try:

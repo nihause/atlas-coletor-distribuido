@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import re
 import json
 import logging
 import time
@@ -112,6 +113,7 @@ class Worker:
         try:
             await self._retomar_pendentes()
             ocioso = 0
+            proxima_retomada = time.monotonic() + 60
             while not self.parar.is_set():
                 if self.drenando:
                     if not self.ativas:
@@ -124,6 +126,11 @@ class Worker:
                     if uma_rodada and not self.ativas:
                         break
                     continue
+                if time.monotonic() >= proxima_retomada:
+                    await self._retomar_pendentes()
+                    proxima_retomada = time.monotonic() + 60
+                    if len(self.ativas) >= self.max_conc:
+                        continue
                 try:
                     r = await self.client.reservar(self.cfg.types)
                 except Unauthorized as e:
@@ -173,6 +180,10 @@ class Worker:
     async def _retomar_pendentes(self) -> None:
         """Computador reiniciou no meio de uma tarefa: se a reserva ainda é nossa, continua; senão, descarta."""
         for t in self.ck.pendentes():
+            if len(self.ativas) >= self.max_conc:
+                break
+            if t["id"] in self.ativas:
+                continue
             try:
                 await self.client.renovar(t["id"], t["lease_token"], "retomada após reinício")
             except (LeaseLost, NotFound):
@@ -217,10 +228,14 @@ class Worker:
             self.metrics.erros += 1
             await self._reportar(ctx, f"fonte: {e}", retentavel=True)
             self.ck.remover(tarefa.id)
-        except (Rejected, ServerUnavailable, ClientError) as e:
+        except Rejected as e:
             self.metrics.erros += 1
             await self._reportar(ctx, f"servidor: {e}", retentavel=True)
             self.ck.remover(tarefa.id)
+        except (ServerUnavailable, ClientError) as e:
+            self.metrics.erros += 1
+            # Sem confirmação do Radar, preserva tarefa e lotes integrais para retomada.
+            log.warning("tarefa %s: comunicação sem conclusão (%s)", tarefa.id, type(e).__name__)
         except Exception as e:  # noqa: BLE001 — um erro numa tarefa nunca derruba o coletor
             self.metrics.erros += 1
             log.exception("erro inesperado na tarefa %s", tarefa.id)
@@ -264,26 +279,39 @@ class Worker:
             raise Devolver()
 
     # ---- tipos de tarefa ---------------------------------------------------------------------------------------------------
+    async def _entregar(self, ctx: Contexto, chave: str, lote: list[dict]) -> None:
+        from .config_store import atomic_private
+        path = self.cfg.state_dir / "envios-pendentes" / str(ctx.tarefa.id) / f"{chave}.json"
+        if chave not in ctx.lotes_ok:
+            # O original fica no disco privado antes da primeira tentativa de envio.
+            atomic_private(path, json.dumps(lote, ensure_ascii=False, separators=(",", ":")))
+            await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, lote)
+            ctx.lotes_ok.append(chave)
+            self.ck.salvar(ctx.tarefa.model_dump(mode="json"), ctx.lotes_ok)
+            self.metrics.itens_enviados += len(lote)
+        path.unlink(missing_ok=True)
+        ctx.itens_enviados += len(lote)
+        self.atualizar_progresso(ctx, fase="Lote confirmado pelo Radar")
+
     async def _djen(self, ctx: Contexto) -> dict:
         p = ctx.tarefa.djen()
         progresso = lambda **dados: self.atualizar_progresso(ctx, **dados)
         limite = Limitador(self.client, "djen", self._sleep, progresso=progresso)
         d = Djen(limite, self.http, self.lote_itens, progresso=progresso)
+        indice_legado = 0
+        legado = any(re.fullmatch(r"[0-9]+-[a-f0-9]{10}", k) for k in ctx.lotes_ok)
         async for chave, lote in d.janela(p):
             self._checar_pausa()
-            if chave in ctx.lotes_ok:
-                ctx.itens_enviados += len(lote)
-                self.atualizar_progresso(ctx, fase="Lote já confirmado em execução anterior")
-                continue   # o servidor já confirmou este lote antes do reinício
-            self.atualizar_progresso(ctx, fase="Enviando lote ao Radar")
-            await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, lote)   # só segue depois do persistido=true
-            ctx.lotes_ok.append(chave)
-            ctx.itens_enviados += len(lote)
-            self.metrics.itens_enviados += len(lote)
-            self.atualizar_progresso(ctx, fase="Lote confirmado pelo Radar")
-            self.ck.salvar(ctx.tarefa.model_dump(mode="json"), ctx.lotes_ok)
+            if legado:
+                # Preserva a identidade dos lotes já confirmados pela versão anterior.
+                h = hashlib.sha1(",".join(str(x["item"]["id"]) for x in lote).encode()).hexdigest()[:10]
+                await self._entregar(ctx, f"{indice_legado}-{h}", lote)
+                indice_legado += 1
+                continue
+            for indice, parte in self._lotes_datajud(lote, max_itens=self.lote_itens):
+                await self._entregar(ctx, Djen._chave(indice, parte), parte)
         self.metrics.requisicoes["djen"] += limite.requisicoes
-        return {"particoes_verificadas": True, "itens_enviados": ctx.itens_enviados, "total_itens": d.total_itens, "paginas": d.paginas, "dividida": d.dividida, "duracao_s": int(time.monotonic() - ctx.inicio)}
+        return {"particoes_verificadas": True, "itens_enviados": ctx.itens_enviados, "total_itens": d.total_itens, "paginas": d.paginas, "dividida": d.dividida, "publicacoes_distintas": d.publicacoes_distintas, "processos_distintos": len(d.cnjs), "duracao_s": int(time.monotonic() - ctx.inicio)}
 
     @staticmethod
     def _lotes_datajud(regs: list[dict], max_itens: int = 25, max_bytes: int = 3 * 1024 * 1024):
@@ -313,17 +341,12 @@ class Worker:
             raise Rejected("DATAJUD_API_KEY não configurada neste computador")
         progresso = lambda **dados: self.atualizar_progresso(ctx, **dados)
         limite = Limitador(self.client, "datajud", self._sleep, progresso=progresso)
-        regs, nao = await DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso, preservar=self._preservar_documento).lote(p)
+        coletor = DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso, preservar=self._preservar_documento, cache_dir=self.cfg.state_dir / "datajud-cache")
+        regs, nao = await coletor.lote(p)
         for i, lote in self._lotes_datajud(regs):
             self._checar_pausa()
-            chave = f"integral-v1-{i}-{len(lote)}"   # não reutiliza confirmação de resumo das versões anteriores
-            if chave not in ctx.lotes_ok:
-                self.atualizar_progresso(ctx, fase="Enviando lote ao Radar")
-                await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, lote)
-                ctx.lotes_ok.append(chave)
-                self.metrics.itens_enviados += len(lote)
-                self.ck.salvar(ctx.tarefa.model_dump(mode="json"), ctx.lotes_ok)
-            ctx.itens_enviados += len(lote)
-            self.atualizar_progresso(ctx, fase="Lote confirmado pelo Radar")
+            conteudo = json.dumps(lote, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            chave = "integral-v2-" + hashlib.sha256(conteudo.encode()).hexdigest()[:24]
+            await self._entregar(ctx, chave, lote)
         self.metrics.requisicoes["datajud"] += limite.requisicoes
-        return {"encontrados": sorted({r["numero_cnj"] for r in regs}), "nao_localizados": nao, "itens_enviados": ctx.itens_enviados}
+        return {"encontrados": sorted({r["numero_cnj"] for r in regs}), "nao_localizados": nao, "itens_enviados": ctx.itens_enviados, "consultas_externas": coletor.consultas, "cnjs_cache_local": coletor.consultas_evitadas}
