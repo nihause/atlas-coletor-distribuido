@@ -38,6 +38,15 @@ jobs:
 
       - run: QT_QPA_PLATFORM=offscreen python -m pytest -q
       - run: python scripts/gerar-deb.py --output /tmp/atlas-packages
+      - name: Verificar upgrade Ubuntu preservando dados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATLAS_PREVIOUS_PACKAGES: /tmp/atlas-anterior
+          ATLAS_PACKAGES: /tmp/atlas-packages
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          gh release download v0.2.5 --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir "$ATLAS_PREVIOUS_PACKAGES"
+          python scripts/testar-instalador-linux.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: atlas-coletor-ubuntu24.04-amd64
@@ -61,7 +70,13 @@ jobs:
       - run: |
           "ATLAS_PACKAGES=$env:RUNNER_TEMP/atlas-packages" >> $env:GITHUB_ENV
           python scripts/gerar-exe.py --output "$env:RUNNER_TEMP/atlas-packages"
-      - run: python scripts/testar-instalador-windows.py
+      - name: Verificar upgrade Windows preservando dados
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATLAS_PREVIOUS_PACKAGES: ${{ runner.temp }}/atlas-anterior
+        run: |
+          gh release download v0.2.5 --repo "$env:GITHUB_REPOSITORY" --pattern '*windows_amd64.exe' --dir "$env:ATLAS_PREVIOUS_PACKAGES"
+          python scripts/testar-instalador-windows.py
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: atlas-coletor-windows-amd64
@@ -104,4 +119,4 @@ jobs:
             echo "Release já existe; recusando sobrescrita."
             exit 1
           fi
-          gh release create "$ATLAS_TAG" /tmp/atlas-packages/* --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag
+          gh release create "$ATLAS_TAG" /tmp/atlas-packages/* --repo "$GITHUB_REPOSITORY" --generate-notes --verify-tag --prerelease --latest=false

@@ -316,7 +316,7 @@ class Worker:
         regs, nao = await DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso, preservar=self._preservar_documento).lote(p)
         for i, lote in self._lotes_datajud(regs):
             self._checar_pausa()
-            chave = f"d{i}-{len(lote)}"
+            chave = f"integral-v1-{i}-{len(lote)}"   # não reutiliza confirmação de resumo das versões anteriores
             if chave not in ctx.lotes_ok:
                 self.atualizar_progresso(ctx, fase="Enviando lote ao Radar")
                 await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, lote)

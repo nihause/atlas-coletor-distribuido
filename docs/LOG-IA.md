@@ -1,3 +1,10 @@
+## 2026-12-02 · Codex/GPT-6 · Preparar pré-lançamento e upgrade preservando estado
+- **Pedido:** finalizar 0.2.6, revisar PR #2 e publicar instaladores como pré-lançamento, mantendo dados/configurações antigos.
+- **Causa / motivo:** checkpoints antigos de resumos poderiam pular envio integral; publicação por tag criava Release estável automaticamente; teste nativo apenas reinstalava a mesma versão.
+- **Mudou:** worker usa chave integral-v1 para lotes novos; regressão de checkpoint antigo; scripts de upgrade Windows/Ubuntu com 0.2.5 real e sentinelas de configuração, preferências, checkpoint, pendência e log. Workflow publica como pré-lançamento sem alterar latest. CHANGELOG/ATUALIZACOES atualizados.
+- **Testado:** revisão do diff do PR; suíte local em execução e CI do novo upgrade a acompanhar. Primeira execução detectou erro somente na asserção da fixture (_source já normalizado pelo fake), corrigido. Não executada atualização nos PCs físicos nem validado aplicativo Office externo.
+- **Atenção:** publicar somente após CI aprovado e conferir assinaturas; clients antigos ignoram pré-lançamentos, instalação manual preservando os caminhos existentes. Documentos públicos grandes continuam privados e pendentes, sem transporte fragmentado ou resumo falso.
+
 ## 2026-12-02 · Codex/GPT-6 · CI e publicação da branch confirmados
 - **Pedido:** confirmar a publicação da versão preparada e a integração com admissão Radar.
 - **Causa / motivo:** branch publicada não equivale a Release nem instalação nos computadores.
