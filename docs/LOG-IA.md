@@ -1,3 +1,10 @@
+## 2026-12-02 · Codex/GPT-6 · Publicar 0.2.6 como pré-lançamento assinado
+- **Pedido:** finalizar PR #2, publicar instaladores Windows/Ubuntu e preservar instalações anteriores.
+- **Causa / motivo:** confirmar upgrade real e impedir checkpoint antigo de resumo de dispensar documento integral; manter estável separada do pré-lançamento.
+- **Mudou:** PR #2 integrado em ddc4a2c, tag v0.2.6; oito assets publicados como pré-lançamento. Lotes integral-v1, testes de upgrade 0.2.5, workflow com prerelease/latest=false e documentação já integrados. Atualização final exclusivamente documental, sem alterar o conteúdo da tag.
+- **Testado:** local 122 aprovados/1 omitido; CI 46933320172: Linux 122/1, Windows 123, segurança/pacotes/upgrade aprovados; ambos os instaladores baixados do Release tiveram assinatura Ed25519, SHA-256, tamanho e plataforma validados com chave incorporada. Runner preservou configuração, preferências, checkpoints, pendências e logs; Windows também reinstalação/desinstalação. Um dispatch e o build main redundantes foram cancelados para evitar repetir trabalho.
+- **Atenção:** latest estável continua 0.2.5; clientes antigos ignoram pré-lançamentos, instalação manual sobre a anterior preservando caminhos/usuário. Nenhum PC físico atualizado, sem homologação de todas as versões legadas; documentos grandes continuam pendentes privados sem transporte fragmentado. Não enviado dado processual, configuração ou chave ao GitHub.
+
 ## 2026-12-02 · Codex/GPT-6 · Preparar pré-lançamento e upgrade preservando estado
 - **Pedido:** finalizar 0.2.6, revisar PR #2 e publicar instaladores como pré-lançamento, mantendo dados/configurações antigos.
 - **Causa / motivo:** checkpoints antigos de resumos poderiam pular envio integral; publicação por tag criava Release estável automaticamente; teste nativo apenas reinstalava a mesma versão.

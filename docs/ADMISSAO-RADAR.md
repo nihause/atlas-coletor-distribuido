@@ -1,3 +1,7 @@
+## Situação atual — pré-lançamento 0.2.6 publicado
+
+[Release 0.2.6](https://github.com/nihause/atlas-coletor-distribuido/releases/tag/v0.2.6), commit ddc4a2c, PR #2 integrado. [CI de publicação](https://github.com/nihause/atlas-coletor-distribuido/actions/runs/46933320172) aprovado, incluindo upgrade 0.2.5 real nos runners Windows/Ubuntu. Assinaturas e integridade dos instaladores publicados conferidas. A estável continua 0.2.5; instalação do pré-lançamento é manual, preservando os caminhos existentes conforme ATUALIZACOES.md. Nenhum PC físico foi atualizado. Registros anteriores abaixo são histórico.
+
 # Documento integral e admissão no Radar
 
 O coletor envia dados públicos originais; somente o Radar decide a admissão definitiva. A resposta HTTP de recepção não deve ser apresentada como aprovação de processo novo. O resumo compatível permanece, mas não prova documento completo nem assunto confirmado.
