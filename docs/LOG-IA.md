@@ -1,3 +1,10 @@
+## 2026-12-02 · Codex/GPT-6 · CI e publicação da branch confirmados
+- **Pedido:** confirmar a publicação da versão preparada e a integração com admissão Radar.
+- **Causa / motivo:** branch publicada não equivale a Release nem instalação nos computadores.
+- **Mudou:** registro de validação e publicação atualizado; código 0.2.6 preservado no commit 3588a9a, branch feat/admissao-com-assunto, PR #2 em rascunho.
+- **Testado:** CI 46887912936 concluído com sucesso: Linux 121 aprovados/1 omitido; Windows 122 aprovados; segurança, pacote DEB e instalador Windows aprovados. Radar homologado por HTTP: 13 verificações, incluindo executor Atlas autenticado mantido após promoção, documentos íntegros, repetição, Office e paginação. Não repetidas suítes Python nesta atualização exclusivamente documental.
+- **Atenção:** Release estável permanece 0.2.5; não publicada Release 0.2.6 nem comprovada atualização de PC físico. Transporte de original grande, acurácia jurídica e persistência no aplicativo Office externo continuam pendentes. Nenhum dado processual ou segredo incluído.
+
 ## 2026-12-02 · Codex/GPT-6 · Preservação integral e admissão com assunto
 - **Pedido:** integrar o Atlas ao bloqueio real de novos processos sem assunto no Radar, preservando documentos e compatibilidade Windows/Ubuntu.
 - **Causa / motivo:** original acima de 4 MB virava resumo; tamanho por caracteres subestimava UTF-8. Recepção não poderia parecer aprovação definitiva.
