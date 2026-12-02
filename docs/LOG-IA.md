@@ -1,3 +1,10 @@
+## 2026-12-02 · Codex/GPT-6 · Preservação integral e admissão com assunto
+- **Pedido:** integrar o Atlas ao bloqueio real de novos processos sem assunto no Radar, preservando documentos e compatibilidade Windows/Ubuntu.
+- **Causa / motivo:** original acima de 4 MB virava resumo; tamanho por caracteres subestimava UTF-8. Recepção não poderia parecer aprovação definitiva.
+- **Mudou:** `collectors/normalize.py` exige original integral no transporte; `collectors/datajud.py` preserva original público grande, falha sem concluir resumo e valida total; `worker.py` grava pendência privada/deduplicada e conta bytes; testes ampliados; versão preparada 0.2.6 em pyproject e __init__; `docs/ADMISSAO-RADAR.md` e CHANGELOG. Mantido histórico bba760d.
+- **Testado:** pytest com Qt offscreen: 121 aprovados, 1 omitido (Windows nativo neste Linux); CI remoto será registrado após execução. Contrato normalizado Python → HTTP PHP em homologação: 12 verificações, incluindo original idêntico, repetição, promoção local e Office/paginação/acesso; Radar: 35 verificações integradas e 27 de eventos. NÃO testados instalação física/atualização dos PCs, persistência no aplicativo Office externo ou transporte fragmentado de original grande.
+- **Atenção:** branch de desenvolvimento, sem Release; nenhum aplicativo instalado em outro computador. Pendência grande exige evolução do transporte; não confundir falha retomável com entrega concluída. Nenhum dado processual, banco ou configuração privada incluído no commit.
+
 ## 2026-12-01 · Claude Sonnet 5.5 · Documento original do DataJud no registro enviado ao Radar
 - **Pedido:** coleta completa na origem, sem descartar campos, com prova de transferência preservando a informação.
 - **Causa / motivo:** `normalize.record` reduzia o `_source` a um resumo (perdia sistema/formato no Radar, `valor`/`codigo` de complementos, campos novos do DataJud).

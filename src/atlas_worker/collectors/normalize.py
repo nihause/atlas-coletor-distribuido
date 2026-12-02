@@ -35,7 +35,12 @@ def _flat(v) -> list[dict]:
     return out
 
 
-MAX_DOCUMENTO = 4 * 1024 * 1024   # acima disso só o registro reduzido segue (o Radar tem o mesmo teto)
+MAX_DOCUMENTO = 4 * 1024 * 1024   # bytes UTF-8; acima disso o lote fica pendente, nunca segue reduzido
+
+
+class DocumentoAcimaLimite(ValueError):
+    """O original deve ser preservado localmente e a tarefa não pode ser confirmada."""
+
 
 
 def record(hit: dict) -> dict | None:
@@ -44,6 +49,8 @@ def record(hit: dict) -> dict | None:
     if len(cnj) != 20:
         return None
     sig = int(src.get("nivelSigilo") or 0)
+    if len(json.dumps(src, ensure_ascii=False, separators=(",", ":")).encode("utf-8")) > MAX_DOCUMENTO:
+        raise DocumentoAcimaLimite("Documento integral acima do limite de transporte; não enviado como resumo.")
     org = src.get("orgaoJulgador") or {}
     classe = src.get("classe") or {}
     movs = []
@@ -63,5 +70,6 @@ def record(hit: dict) -> dict | None:
         "formato": _s((src.get("formato") or {}).get("nome"), 30), "nivel_sigilo": sig,
         "source_updated_at": _dt(src.get("dataHoraUltimaAtualizacao")), "movimentos": movs,
         # Documento original do DataJud, sem descarte de campos (o registro acima é só um resumo conferível).
-        "documento": src if len(json.dumps(src, ensure_ascii=False, separators=(",", ":"))) <= MAX_DOCUMENTO else None,
+        "documento": src,
+        "admissao": "aguardando_validacao_radar",
     }

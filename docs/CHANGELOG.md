@@ -1,10 +1,12 @@
 # Histórico de versões
 
-## 0.2.6-dev — em desenvolvimento (branch `feat/documento-integral`, não publicada)
+## 0.2.6 — homologação na branch `feat/admissao-com-assunto`, sem Release
 
-- Cada registro do DataJud agora leva `documento`: o `_source` original completo, sem descarte de campos (até 4 MB; acima disso só o resumo segue). O resumo reduzido continua para conferência. O Radar usa o original quando ele confere com o número do processo e mantém a regra de sigilo.
-- Lotes de resultados limitados por itens (25) e por tamanho (~3 MB), para caber no limite de 8 MB por requisição do Radar. Chaves de lote passam a usar o índice inicial (`d<início>-<qtd>`); checkpoints de versões anteriores não são reaproveitados para lotes já enviados.
-- Requer o Radar com `ingestao_doc_de_atlas` atualizado (campo `documento` ignorado por servidores antigos, sem erro).
+- Original DataJud completo até 4 MB, inclusive complementos e campos novos, acompanha o resumo compatível; não informa aprovação definitiva. O Radar revalida número, origem integral e assunto oficial antes de admitir CNJ novo.
+- Documento público acima do transporte fica preservado, privado e deduplicado em `state_dir/pre-importacao/`; a tarefa falha sem envio reduzido e sem confirmação de conclusão. Documentos restritos não são salvos nesse diretório nem enviados. Não há ainda envio fragmentado/reprocessamento automático do arquivo grande.
+- O tamanho dos documentos e lotes considera bytes UTF-8. Metadados de completude inconsistentes interrompem a tarefa.
+- Radar homologado por HTTP local com o contrato gerado por este normalizador: original idêntico, repetição, promoção sem nova consulta, exclusão de pendentes do Office, paginação e restrição de evidências por filtro. Isso não equivale a instalar nos computadores ou confirmar persistência no Office externo.
+- Compatível com contrato 1 e preserva a branch anterior `feat/documento-integral`/`bba760d`. Não altera limites de fontes nem amplia descoberta.
 
 ## 0.2.5 — preparada, ainda não publicada
 
