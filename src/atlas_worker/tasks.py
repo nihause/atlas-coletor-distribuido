@@ -69,6 +69,7 @@ class ParamsDatajudLote(_Estrito):
     cnjs: list[Cnj] = Field(min_length=1, max_length=50)
     ids: list[int] = []
     cache_max_age_s: int = Field(default=3600, ge=0, le=86400)
+    somente_local: bool = False
 
 
 class Tarefa(_Estrito):

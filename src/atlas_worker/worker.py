@@ -337,7 +337,7 @@ class Worker:
 
     async def _datajud(self, ctx: Contexto) -> dict:
         p = ctx.tarefa.datajud()
-        if not self.cfg.datajud_api_key.get_secret_value():
+        if not self.cfg.datajud_api_key.get_secret_value() and not p.somente_local:
             raise Rejected("DATAJUD_API_KEY não configurada neste computador")
         progresso = lambda **dados: self.atualizar_progresso(ctx, **dados)
         limite = Limitador(self.client, "datajud", self._sleep, progresso=progresso)
@@ -349,4 +349,4 @@ class Worker:
             chave = "integral-v2-" + hashlib.sha256(conteudo.encode()).hexdigest()[:24]
             await self._entregar(ctx, chave, lote)
         self.metrics.requisicoes["datajud"] += limite.requisicoes
-        return {"encontrados": sorted({r["numero_cnj"] for r in regs}), "nao_localizados": nao, "itens_enviados": ctx.itens_enviados, "consultas_externas": coletor.consultas, "cnjs_cache_local": coletor.consultas_evitadas}
+        return {"encontrados": sorted({r["numero_cnj"] for r in regs}), "nao_localizados": nao, "itens_enviados": ctx.itens_enviados, "consultas_externas": coletor.consultas, "cnjs_cache_local": coletor.consultas_evitadas, "documentos_completos": len(regs)}

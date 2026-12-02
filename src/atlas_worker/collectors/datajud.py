@@ -32,6 +32,7 @@ class DataJud:
         self.consultas = 0
         self.cache_dir = cache_dir
         self.consultas_evitadas = 0
+        self.pendentes_locais: set[str] = set()
 
     async def _buscar(self, alias: str, cnjs: list[str]) -> list[dict]:
         body = {"size": 3000, "track_total_hits": True, "query": {"terms": {"numeroProcesso": cnjs}}}
@@ -91,6 +92,9 @@ class DataJud:
                 self.consultas_evitadas += 1
             except (OSError, ValueError, KeyError, TypeError, AttributeError):
                 faltam.append(cnj)
+        if faltam and p.somente_local:
+            self.pendentes_locais = set(faltam)
+            return hits
         if faltam:
             novos = await self._buscar(p.alias, faltam)
             if self.cache_dir is not None:
@@ -131,4 +135,4 @@ class DataJud:
                 achados.add(rec["numero_cnj"])   # sigiloso: existe, mas não sai da máquina e não conta como "não localizado"
         if self.progresso:
             self.progresso(fase="Selecionando registros públicos", encontrados=len(regs))
-        return regs, [c for c in p.cnjs if c not in achados]
+        return regs, [c for c in p.cnjs if c not in achados and c not in self.pendentes_locais]

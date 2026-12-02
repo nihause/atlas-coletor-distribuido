@@ -100,3 +100,18 @@ async def test_checkpoint_djen_antigo_nao_reconta_lote_confirmado(cfg, mundo):
     await w._executar(t)
     assert srv.tarefas[1]['status'] == 'concluida' and srv.tarefas[1]['itens'] == 1
     await cl.aclose(); await w.http.aclose()
+
+
+async def test_pausa_global_permite_so_cache_sem_declarar_ausente(cfg, mundo):
+    _, _, f = mundo
+    cnj = '0' * 19 + '1'; outro = '0' * 19 + '2'; f.datajud = {cnj: doc(cnj)}
+    w, cl = novo_worker(cfg, mundo)
+    try:
+        p = ParamsDatajudLote(tribunal='TJPR', alias='api_publica_tjpr', cnjs=[cnj])
+        d = DataJud(Limitador(cl, 'datajud', w._sleep), w.http, 'teste', cache_dir=cfg.state_dir/'cache')
+        await d.lote(p)
+        regs, nao = await d.lote(p.model_copy(update={'cnjs': [cnj, outro], 'somente_local': True}))
+        assert len(regs) == 1 and nao == [] and d.pendentes_locais == {outro}
+        assert f.requisicoes['datajud'] == 1
+    finally:
+        await cl.aclose(); await w.http.aclose()
