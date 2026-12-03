@@ -1,0 +1,78 @@
+"""Transporte segmentado: retomada sem perda, SHA integral e confirmação obrigatória."""
+import base64
+import hashlib
+import json
+
+import pytest
+
+from atlas_worker.client import ServerUnavailable
+from atlas_worker.collectors.normalize import record
+from atlas_worker.progress import Contexto
+from atlas_worker.tasks import Tarefa
+from tests.conftest import novo_worker
+from tests.fakes import doc
+
+
+async def test_segmentos_retomam_sem_reenviar_confirmados(cfg, mundo):
+    w, cl = novo_worker(cfg, mundo)
+    raw = ('á' * 2400000).encode()
+    partes = {}
+    interromper = True
+    async def call(metodo, rota, j):
+        nonlocal interromper
+        assert j['sha256'] == hashlib.sha256(raw).hexdigest()
+        if rota.endswith('status'):
+            return {'recebidos': list(partes)}
+        if rota.endswith('segmento'):
+            b = base64.b64decode(j['dados_base64'])
+            assert hashlib.sha256(b).hexdigest() == j['sha256_segmento']
+            assert j['indice'] not in partes  # a retomada pula os já confirmados
+            partes[j['indice']] = b
+            if interromper and j['indice'] == 2:
+                interromper = False
+                raise ServerUnavailable('Resposta perdida depois da persistência')
+            return {'segmento_persistido': True}
+        assert b''.join(partes[i] for i in sorted(partes)) == raw
+        return {'persistido': True}
+    cl._call = call
+    try:
+        with pytest.raises(ServerUnavailable):
+            await cl.resultados_segmentados(1, 'reserva', 'original', raw)
+        assert len(partes) == 3
+        assert (await cl.resultados_segmentados(1, 'reserva', 'original', raw))['persistido']
+    finally:
+        await cl.aclose(); await w.http.aclose()
+
+
+async def test_sem_confirmacao_integral_mantem_spool_e_checkpoint(cfg, mundo):
+    w, cl = novo_worker(cfg, mundo)
+    t = Tarefa(id=1, tipo='datajud_lote', params={'tribunal': 'TJPR', 'cnjs': ['0'*19+'1'], 'alias':'api_publica_tjpr'}, lease_token='x'*32, lease_ate='2099-01-01')
+    ctx = Contexto(t)
+    h = {'_id': 'grande', '_source': doc('0'*19+'1') | {'texto': 'á'*2200000}}
+    lote = [record(h)]
+    assert lote[0]['documento'] == h['_source']
+    async def falhar(*args): raise ServerUnavailable('Interrupção')
+    cl.resultados_segmentados = falhar
+    try:
+        with pytest.raises(ServerUnavailable): await w._entregar(ctx, 'grande', lote)
+        path = cfg.state_dir/'envios-pendentes'/'1'/'grande.json'
+        assert json.loads(path.read_text()) == lote and ctx.lotes_ok == []
+        async def confirmar(*args): return {'persistido': True}
+        cl.resultados_segmentados = confirmar
+        await w._entregar(ctx, 'grande', lote)
+        await w._entregar(ctx, 'grande', lote)
+        assert ctx.lotes_ok == ['grande'] and ctx.itens_enviados == 1 and not path.exists()
+    finally:
+        await cl.aclose(); await w.http.aclose()
+
+
+async def test_confirmacao_ausente_e_teto_nao_sao_sucesso(cfg, mundo):
+    w, cl = novo_worker(cfg, mundo)
+    async def call(metodo, rota, j):
+        return {'recebidos': [], 'segmento_persistido': True, 'persistido': False}
+    cl._call = call
+    try:
+        with pytest.raises(ServerUnavailable): await cl.resultados_segmentados(1, 'x', 'y', b'{}')
+        with pytest.raises(ServerUnavailable): await cl.resultados_segmentados(1, 'x', 'y', b'x'*(16*1024*1024+1))
+    finally:
+        await cl.aclose(); await w.http.aclose()

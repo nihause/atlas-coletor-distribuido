@@ -206,6 +206,10 @@ class Worker:
         renovador = asyncio.create_task(self._renovar_enquanto(ctx))
         try:
             log.info("tarefa %s (%s) iniciada", tarefa.id, tarefa.tipo)
+            # Reenvia o spool durável antes de depender novamente da fonte/cache.
+            for pendente in sorted((self.cfg.state_dir / "envios-pendentes" / str(tarefa.id)).glob("*.json")):
+                self._checar_pausa()
+                await self._entregar(ctx, pendente.stem, json.loads(pendente.read_text(encoding="utf-8")))
             resumo = await (self._djen(ctx) if tarefa.tipo == "djen_janela" else self._datajud(ctx))
             self.atualizar_progresso(ctx, fase="Confirmando conclusão no Radar")
             await self.client.concluir(tarefa.id, tarefa.lease_token, resumo)
@@ -285,12 +289,18 @@ class Worker:
         if chave not in ctx.lotes_ok:
             # O original fica no disco privado antes da primeira tentativa de envio.
             atomic_private(path, json.dumps(lote, ensure_ascii=False, separators=(",", ":")))
-            await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, lote)
+            raw = path.read_bytes()
+            if len(raw) > 3 * 1024 * 1024:
+                await self.client.resultados_segmentados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, raw)
+            else:
+                await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, lote)
             ctx.lotes_ok.append(chave)
             self.ck.salvar(ctx.tarefa.model_dump(mode="json"), ctx.lotes_ok)
             self.metrics.itens_enviados += len(lote)
         path.unlink(missing_ok=True)
-        ctx.itens_enviados += len(lote)
+        if chave not in ctx.contados:
+            ctx.itens_enviados += len(lote)
+            ctx.contados.add(chave)
         self.atualizar_progresso(ctx, fase="Lote confirmado pelo Radar")
 
     async def _djen(self, ctx: Contexto) -> dict:

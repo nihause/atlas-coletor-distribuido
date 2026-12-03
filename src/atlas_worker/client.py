@@ -140,6 +140,32 @@ class RadarClient:
             raise ServerUnavailable("servidor não confirmou a gravação do lote")
         return r
 
+    async def resultados_segmentados(self, tarefa_id: int, token: str, chave: str, raw: bytes) -> dict:
+        """Retoma segmentos confirmados; somente o SHA integral libera o lote."""
+        import base64
+        import hashlib
+        tamanho_segmento = 512 * 1024
+        if len(raw) > 16 * 1024 * 1024:
+            raise ServerUnavailable("Original excede o teto seguro de montagem; preservado localmente.")
+        meta = {"coletor": self.cfg.worker_name, "tarefa_id": tarefa_id,
+                "lease_token": token, "chave": chave, "tamanho": len(raw),
+                "sha256": hashlib.sha256(raw).hexdigest()}
+        status = await self._call("POST", "resultados/segmentos-status", meta)
+        recebidos = set(status.get("recebidos", []))
+        for indice, inicio in enumerate(range(0, len(raw), tamanho_segmento)):
+            if indice in recebidos:
+                continue
+            segmento = raw[inicio:inicio + tamanho_segmento]
+            r = await self._call("POST", "resultados/segmento", meta | {
+                "indice": indice, "sha256_segmento": hashlib.sha256(segmento).hexdigest(),
+                "dados_base64": base64.b64encode(segmento).decode("ascii")})
+            if not r.get("segmento_persistido"):
+                raise ServerUnavailable("Segmento não confirmado; original preservado.")
+        r = await self._call("POST", "resultados/segmentos-confirmar", meta)
+        if not r.get("persistido"):
+            raise ServerUnavailable("Original integral não confirmado pelo Radar.")
+        return r
+
     async def concluir(self, tarefa_id: int, token: str, resumo: dict) -> dict:
         return await self._call("POST", "tarefas/concluir", {"coletor": self.cfg.worker_name, "tarefa_id": tarefa_id, "lease_token": token, "resumo": resumo})
 

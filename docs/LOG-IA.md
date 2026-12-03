@@ -1,3 +1,10 @@
+## 2026-12-03 · Codex/GPT-6 · Transporte segmentado e preparação 0.2.9
+- **Pedido:** homologação operacional, originais grandes retomáveis e preservação de versões anteriores.
+- **Causa / motivo:** o limite de quatro MiB impedia o envio integral; spool pendente dependia de nova consulta à fonte para ser reenviado.
+- **Mudou:** client.py/worker.py com segmentos de 512 KiB e SHA256, consulta de recebidos, confirmação integral e replay do spool; progress.py evita contagem duplicada na retomada; normalize.py aceita originais até 16 MiB, mantendo acima do teto privado/pendente. Versão 0.2.9; workflow inclui upgrade de 0.2.8; notas e contrato atualizados. Servidor é alteração separada no Radar.
+- **Testado:** suíte local 133 aprovados/um omitido nativo Windows; treze verificações do servidor em homologação. Primeiro CI 47105747656 passou testes/empacotamento, mas falhou porque os scripts de upgrade ainda exigiam cinco/três pacotes; corrigidos para seis/quatro incluindo 0.2.8. Novo CI, assinatura e instaladores aguardam execução; instalação física não realizada.
+- **Atenção:** pré-lançamento; estável preservada. Montagem limitada a 16 MiB por lote JSON; documentos maiores ficam preservados/pendentes. Não há migração de configurações ou alteração de permissões/fontes.
+
 ## 2026-12-03 · Codex/GPT-6 · Release 0.2.8 publicada e verificada
 - **Pedido:** finalizar/publicar coleta integrada, preservar estado local e manter canal estável quando houver impedimentos de homologação.
 - **Causa / motivo:** fechar a publicação da tag após validação do PR #3 e verificar os arquivos efetivamente distribuídos.
