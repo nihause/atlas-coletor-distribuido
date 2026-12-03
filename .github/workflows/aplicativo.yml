@@ -45,7 +45,7 @@ jobs:
           ATLAS_PACKAGES: /tmp/atlas-packages
           QT_QPA_PLATFORM: offscreen
         run: |
-          for version in v0.2.2 v0.2.3 v0.2.4 v0.2.5 v0.2.6 v0.2.8; do
+          for version in v0.2.2 v0.2.3 v0.2.4 v0.2.5 v0.2.6 v0.2.8 v0.2.9; do
             gh release download "$version" --repo "$GITHUB_REPOSITORY" --pattern '*.deb' --dir "$ATLAS_PREVIOUS_PACKAGES/$version"
           done
           python scripts/testar-instalador-linux.py
@@ -77,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ATLAS_PREVIOUS_PACKAGES: ${{ runner.temp }}/atlas-anterior
         run: |
-          foreach ($version in @('v0.2.4', 'v0.2.5', 'v0.2.6', 'v0.2.8')) {
+          foreach ($version in @('v0.2.4', 'v0.2.5', 'v0.2.6', 'v0.2.8', 'v0.2.9')) {
             gh release download $version --repo "$env:GITHUB_REPOSITORY" --pattern '*windows_amd64.exe' --dir "$env:ATLAS_PREVIOUS_PACKAGES/$version"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }

@@ -1,3 +1,7 @@
+## 0.2.10 — 2026-12-03 — pré-lançamento
+
+- Atualização pública sem token GitHub, canal estável/pré-lançamento, spool de lotes em blocos e preservação de preferências. Detalhes: [v0.2.10](releases/v0.2.10.md).
+
 ## 0.2.8 — 2026-12-02 — pré-lançamento
 
 - DJEN entrega páginas incrementalmente, preservando validação das partições e checkpoint final.

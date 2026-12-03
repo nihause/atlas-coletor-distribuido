@@ -209,7 +209,7 @@ class Worker:
             # Reenvia o spool durável antes de depender novamente da fonte/cache.
             for pendente in sorted((self.cfg.state_dir / "envios-pendentes" / str(tarefa.id)).glob("*.json")):
                 self._checar_pausa()
-                await self._entregar(ctx, pendente.stem, json.loads(pendente.read_text(encoding="utf-8")))
+                await self._entregar(ctx, pendente.stem, None)
             resumo = await (self._djen(ctx) if tarefa.tipo == "djen_janela" else self._datajud(ctx))
             self.atualizar_progresso(ctx, fase="Confirmando conclusão no Radar")
             await self.client.concluir(tarefa.id, tarefa.lease_token, resumo)
@@ -283,23 +283,31 @@ class Worker:
             raise Devolver()
 
     # ---- tipos de tarefa ---------------------------------------------------------------------------------------------------
-    async def _entregar(self, ctx: Contexto, chave: str, lote: list[dict]) -> None:
-        from .config_store import atomic_private
+    async def _entregar(self, ctx: Contexto, chave: str, lote: list[dict] | None) -> None:
+        from .config_store import atomic_private_json
         path = self.cfg.state_dir / "envios-pendentes" / str(ctx.tarefa.id) / f"{chave}.json"
+        quantidade = len(lote) if lote is not None else 0
         if chave not in ctx.lotes_ok:
-            # O original fica no disco privado antes da primeira tentativa de envio.
-            atomic_private(path, json.dumps(lote, ensure_ascii=False, separators=(",", ":")))
-            raw = path.read_bytes()
-            if len(raw) > 3 * 1024 * 1024:
-                await self.client.resultados_segmentados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, raw)
+            # Na retomada, transmite o arquivo existente sem reconstruir o lote inteiro.
+            if lote is not None:
+                atomic_private_json(path, lote)
+            if path.stat().st_size > 3 * 1024 * 1024:
+                resposta = await self.client.resultados_segmentados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, path)
+                if lote is None:
+                    quantidade = resposta.get("itens")
+                    if not isinstance(quantidade, int) or quantidade < 0:
+                        raise ServerUnavailable("Confirmação sem contagem; spool preservado para retomada.")
             else:
+                if lote is None:
+                    lote = json.loads(path.read_text(encoding="utf-8"))
+                    quantidade = len(lote)
                 await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, lote)
             ctx.lotes_ok.append(chave)
             self.ck.salvar(ctx.tarefa.model_dump(mode="json"), ctx.lotes_ok)
-            self.metrics.itens_enviados += len(lote)
+            self.metrics.itens_enviados += quantidade
         path.unlink(missing_ok=True)
         if chave not in ctx.contados:
-            ctx.itens_enviados += len(lote)
+            ctx.itens_enviados += quantidade
             ctx.contados.add(chave)
         self.atualizar_progresso(ctx, fase="Lote confirmado pelo Radar")
 

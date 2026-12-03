@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory(prefix='atlas-install-') as tmp:
     for path,data in sentinelas.items():
         path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
     anteriores=sorted(Path(os.environ['ATLAS_PREVIOUS_PACKAGES']).rglob('*.exe'))
-    assert len(anteriores)==4, 'Exigir as quatro versões Windows com pacote'
+    assert len(anteriores)==5, 'Exigir as cinco versões Windows com pacote'
     for anterior in anteriores:
         subprocess.run([str(anterior),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR='+str(dest)],check=True,timeout=180)
         assert all(path.read_bytes()==data for path,data in sentinelas.items())
@@ -33,4 +33,4 @@ with tempfile.TemporaryDirectory(prefix='atlas-install-') as tmp:
     subprocess.run([str(dest/'unins000.exe'),'/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'],check=True,timeout=90)
     assert all(path.read_bytes()==data for path,data in sentinelas.items())
     for path in sentinelas:path.unlink()
-print('Upgrades 0.2.4/0.2.5/0.2.6/0.2.8, GUI, reinstalação e desinstalação verificados; configuração, preferências, checkpoints, pendências e logs preservados; nenhuma coleta iniciada.')
+print('Upgrades 0.2.4/0.2.5/0.2.6/0.2.8/0.2.9, GUI, reinstalação e desinstalação verificados; configuração, preferências, checkpoints, pendências e logs preservados; nenhuma coleta iniciada.')

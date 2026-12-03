@@ -15,7 +15,7 @@ sentinelas={config:b'TESTE=preservado\n',config.parent/'desktop.json':b'{"backgr
 for path,data in sentinelas.items():
     path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)
 anteriores=sorted(Path(os.environ['ATLAS_PREVIOUS_PACKAGES']).rglob('*.deb'))
-assert len(anteriores)==6, 'Exigir as seis versões Ubuntu com pacote'
+assert len(anteriores)==7, 'Exigir as sete versões Ubuntu com pacote'
 novo=next(Path(os.environ['ATLAS_PACKAGES']).glob('*.deb'))
 with tempfile.TemporaryDirectory(prefix='atlas-upgrade-') as tmp:
     for pacote in [p for anterior in anteriores for p in (anterior,novo)]:
@@ -25,4 +25,4 @@ with tempfile.TemporaryDirectory(prefix='atlas-upgrade-') as tmp:
     subprocess.run(['/opt/atlas-coletor/atlas-coletor','--diagnostico-instalacao',str(result)],check=True,timeout=60)
     assert json.loads(result.read_text())==dict(version=__version__,datajud_default=True,engine_stopped=True,gui=True)
     assert all(path.read_bytes()==data for path,data in sentinelas.items())
-print('Upgrade Ubuntu 0.2.2/0.2.3/0.2.4/0.2.5/0.2.6/0.2.8 para '+__version__+' preservou configuração, preferências, checkpoints, pendências e logs; coleta não iniciada.')
+print('Upgrade Ubuntu 0.2.2/0.2.3/0.2.4/0.2.5/0.2.6/0.2.8/0.2.9 para '+__version__+' preservou configuração, preferências, checkpoints, pendências e logs; coleta não iniciada.')
