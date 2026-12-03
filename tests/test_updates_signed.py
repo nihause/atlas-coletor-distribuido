@@ -128,3 +128,43 @@ def test_pacote_incompativel_e_downgrade_bloqueados(signed,tmp_path):
         trust.verify_package(path,signed.raw,signed.signature,'0.2.2',machine='aarch64',os_release={'ID':'ubuntu','VERSION_ID':'24.04'})
     with pytest.raises(ValueError,match='Downgrade'):
         trust.verify_package(path,signed.raw,signed.signature,'0.3.0',machine='x86_64',os_release={'ID':'ubuntu','VERSION_ID':'24.04'})
+
+async def test_token_invalido_ignorado_em_todas_as_consultas_publicas(signed,tmp_path):
+    def publico(req):
+        assert 'authorization' not in req.headers
+        return signed.handler(req)
+    c=ReleaseClient('token-invalido-antigo',httpx.MockTransport(publico))
+    try:
+        r=await latest(c,'0.2.5');p=await c.download(r,tmp_path)
+        assert p.read_bytes()==signed.package
+    finally:await c.close()
+
+async def test_canal_pre_lancamento_seleciona_versao_e_ignora_rascunho(signed):
+    def releases(req):
+        assert 'authorization' not in req.headers
+        if req.url.path.endswith('/releases'):
+            return httpx.Response(200,json=[{'tag_name':'v9.9.9','draft':True},signed.payload|{'prerelease':True}, {'tag_name':'invalida'}])
+        return signed.handler(req)
+    c=ReleaseClient(transport=httpx.MockTransport(releases))
+    try:
+        assert (await c.latest('0.2.5',channel='prerelease',machine='x86_64',os_release={'ID':'ubuntu','VERSION_ID':'24.04'})).version=='0.3.0'
+        with pytest.raises(ValueError,match='Canal'):await c.latest('0.2.5',channel='errado',machine='x86_64',os_release={'ID':'ubuntu','VERSION_ID':'24.04'})
+    finally:await c.close()
+
+@pytest.mark.parametrize('system',['Linux','Windows'])
+async def test_download_publico_sem_token_por_plataforma(signed,tmp_path,system):
+    windows=system=='Windows'
+    name='atlas-coletor_0.3.0_windows_amd64.exe' if windows else signed.name
+    manifest=json.loads(signed.raw);manifest['packages'][0].update(name=name,os='windows' if windows else 'ubuntu24.04')
+    raw=json.dumps(manifest).encode();sig=base64.b64encode(signed.key.sign(raw))
+    suffix='manifest-windows' if windows else 'manifest'
+    assets=[{'name':n,'url':API+f'/releases/assets/{i}'} for i,n in enumerate([name,suffix+'.json',suffix+'.sig'],1)]
+    def handler(req):
+        assert 'authorization' not in req.headers
+        if req.url.path.endswith('/latest'):return httpx.Response(200,json={'tag_name':'v0.3.0','assets':assets})
+        return httpx.Response(200,content={'1':signed.package,'2':raw,'3':sig}[req.url.path.rsplit('/',1)[1]])
+    c=ReleaseClient('credencial-obsoleta',httpx.MockTransport(handler))
+    try:
+        r=await c.latest('0.2.5',machine='AMD64' if windows else 'x86_64',system=system,os_release=None if windows else {'ID':'ubuntu','VERSION_ID':'24.04'})
+        assert (await c.download(r,tmp_path)).read_bytes()==signed.package
+    finally:await c.close()

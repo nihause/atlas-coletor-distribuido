@@ -102,6 +102,8 @@ class Window(QMainWindow):
         self.build_config()
         self.build_logs()
         self.build_updates()
+        self.update_channel.setCurrentIndex(1 if prefs.get("update_channel")=="prerelease" else 0)
+        self.update_channel.currentIndexChanged.connect(self.change_update_channel)
         self.setCentralWidget(root)
         self.tray = None
         if QSystemTrayIcon.isSystemTrayAvailable():
@@ -253,8 +255,10 @@ class Window(QMainWindow):
         self.update_status = QLabel("Verificação automática ao abrir e a cada 6 horas."); self.update_status.setWordWrap(True); layout.addWidget(self.update_status)
         self.release_notes = QPlainTextEdit(); self.release_notes.setReadOnly(True); self.release_notes.setPlaceholderText("Novidades da versão publicada"); layout.addWidget(self.release_notes, 1)
         self.update_progress = QProgressBar(); self.update_progress.setRange(0,100); layout.addWidget(self.update_progress)
-        self.github_token = QLineEdit(); self.github_token.setEchoMode(QLineEdit.EchoMode.Password); self.github_token.setPlaceholderText("Token GitHub opcional enquanto o repositório for privado; público dispensa token")
-        layout.addWidget(self.github_token)
+        channel_row = QHBoxLayout(); channel_row.addWidget(QLabel("Canal de atualização"))
+        self.update_channel = QComboBox(); self.update_channel.addItem("Estável", "stable"); self.update_channel.addItem("Pré-lançamento", "prerelease")
+        channel_row.addWidget(self.update_channel); channel_row.addStretch(); layout.addLayout(channel_row)
+        self.channel_note = QLabel("Estável é o padrão. Pré-lançamentos podem conter funcionalidades ainda em homologação."); self.channel_note.setWordWrap(True); layout.addWidget(self.channel_note)
         note = QLabel("Pacotes oficiais para Windows e Ubuntu, verificados com assinatura Ed25519 e SHA-256. A instalação só começa com sua autorização e preserva a configuração."); note.setWordWrap(True); layout.addWidget(note)
         row = QHBoxLayout()
         self.check_updates_btn = self.button("Verificar atualizações", self.check_updates)
@@ -355,6 +359,7 @@ class Window(QMainWindow):
         logging.getLogger("atlas_worker.conexao").log(logging.INFO if result.code == 0 else logging.WARNING, "%s %s", result.message, result.detail)
 
     def set_controls(self):
+        self.update_channel.setEnabled(not self.jobs and not self.install_pending and not self.install_process)
         active = self.engine is not None
         busy = bool(self.jobs)
         for btn in self.config_buttons: btn.setEnabled(not active and not busy)
@@ -437,7 +442,7 @@ class Window(QMainWindow):
             self.restart_pending = False; self.start_engine()
 
     def persist_preferences(self):
-        try: save_preferences(self.prefs_path, {"background": self.background.isChecked()})
+        try: save_preferences(self.prefs_path, {"background": self.background.isChecked(), "update_channel": self.update_channel.currentData()})
         except OSError: self.show_message("Não foi possível salvar a preferência da bandeja.")
 
     def change_autostart(self, enabled):
@@ -501,6 +506,12 @@ class Window(QMainWindow):
         self.update_status.setText(f"Última verificação: {self.last_check}\n{state}")
         if self.engine: self.engine.report_update({"estado": state, "ultima_versao": self.available_version})
 
+    def change_update_channel(self):
+        self.persist_preferences()
+        self.latest = None; self.downloaded_package = None
+        self.release_notes.clear(); self.set_controls()
+        self.check_updates()
+
     def automatic_check(self):
         if not self.jobs and not self.close_pending and not self.install_pending and not self.install_process:
             self.check_updates()
@@ -508,13 +519,12 @@ class Window(QMainWindow):
     def check_updates(self):
         if self.update_checking or self.jobs or self.install_pending or self.install_process: return
         self.update_checking = True
-        token = self.github_token.text().strip()
-        if token: self.secrets.append(token)
+        channel = self.update_channel.currentData()
         self.set_update_state("Consultando GitHub…")
         async def operation():
-            client = ReleaseClient(token)
+            client = ReleaseClient()
             try:
-                release = await client.latest(__version__)
+                release = await client.latest(__version__, channel=channel)
                 return release, client.available_version
             finally: await client.close()
         def received(result):
@@ -545,10 +555,10 @@ class Window(QMainWindow):
 
     def download_update(self, install=False):
         if not self.latest or self.jobs: return
-        release = self.latest; token = self.github_token.text().strip()
+        release = self.latest
         self.set_update_state("Baixando atualização")
         async def operation():
-            client = ReleaseClient(token)
+            client = ReleaseClient()
             try: return await client.download(release, default_state_dir()/"downloads", self.bus.progress.emit)
             finally: await client.close()
         def received(path):

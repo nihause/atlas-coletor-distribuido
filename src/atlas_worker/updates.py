@@ -35,9 +35,8 @@ class Release:
 
 class ReleaseClient:
     def __init__(self, github_token: str = "", transport=None):
-        # Este token é exclusivo do GitHub. Nunca use o WORKER_TOKEN aqui.
+        # Argumento legado aceito por compatibilidade; o repositório oficial é público.
         self.available_version = ""
-        self.token = github_token
         self.http = httpx.AsyncClient(timeout=30, follow_redirects=False, transport=transport)
 
     async def close(self):
@@ -49,8 +48,6 @@ class ReleaseClient:
             if parsed.scheme != "https" or parsed.hostname not in ALLOWED_HOSTS or parsed.username or parsed.password:
                 raise ValueError("Endereço de atualização fora do GitHub.")
             headers = {"Accept": accept, "User-Agent": "atlas-coletor-updater"}
-            if self.token and parsed.hostname == "api.github.com":
-                headers["Authorization"] = "Bearer " + self.token
             response = await self.http.send(self.http.build_request("GET", url, headers=headers), stream=stream)
             if response.is_redirect:
                 url = str(response.url.join(response.headers.get("Location", "")))
@@ -64,7 +61,7 @@ class ReleaseClient:
                 raise ValueError("Ainda não há Release disponível ou o repositório é privado sem acesso.")
             if response.status_code == 401:
                 await response.aclose()
-                raise ValueError("Credencial GitHub recusada. Repositórios públicos dispensam token.")
+                raise ValueError("GitHub recusou a consulta pública sem autenticação. Tente novamente mais tarde.")
             try:
                 response.raise_for_status()
             except httpx.HTTPStatusError:
@@ -73,9 +70,24 @@ class ReleaseClient:
             return response
         raise ValueError("Redirecionamentos excessivos ao buscar atualização.")
 
-    async def latest(self, current: str, *, machine=None, os_release=None, system=None) -> Release | None:
+    async def latest(self, current: str, *, channel="stable", machine=None, os_release=None, system=None) -> Release | None:
         os_name, arch = platform_target(machine, os_release, system)
-        payload = (await self.request(API + "/releases/latest")).json()
+        if channel not in ("stable", "prerelease"):
+            raise ValueError("Canal de atualização inválido.")
+        if channel == "stable":
+            payload = (await self.request(API + "/releases/latest")).json()
+        else:
+            releases = (await self.request(API + "/releases?per_page=100")).json()
+            candidates = []
+            for entry in releases if isinstance(releases, list) else []:
+                tag = str(entry.get("tag_name", ""))
+                if not entry.get("draft") and re.fullmatch(r"v?\d+\.\d+\.\d+", tag):
+                    candidates.append((Version(tag.removeprefix("v")), entry))
+            if not candidates:
+                raise ValueError("Ainda não há versão publicada neste canal.")
+            payload = max(candidates, key=lambda candidate: candidate[0])[1]
+        if payload.get("draft") or (channel == "stable" and payload.get("prerelease")):
+            raise ValueError("Release incompatível com o canal escolhido.")
         try:
             version = Version(str(payload["tag_name"]).removeprefix("v"))
         except (KeyError, InvalidVersion):

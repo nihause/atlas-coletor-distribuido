@@ -70,4 +70,27 @@ def defaults() -> dict[str, str]:
 
 
 def save_preferences(path: Path, values: dict) -> None:
-    atomic_private(path, json.dumps(values, ensure_ascii=False))
+    try:
+        previous = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(previous, dict): previous = {}
+    except (OSError, ValueError):
+        previous = {}
+    atomic_private(path, json.dumps(previous | values, ensure_ascii=False))
+
+
+def atomic_private_json(path: Path, value) -> None:
+    """Serializa progressivamente, sem criar outra cópia integral do lote na RAM."""
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if path.is_symlink():
+        raise ValueError("O spool não pode ser um link simbólico.")
+    fd, name = tempfile.mkstemp(prefix=".atlas-", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as out:
+            if os.name != 'nt': os.fchmod(out.fileno(), 0o600)
+            for piece in json.JSONEncoder(ensure_ascii=False, separators=(",", ":")).iterencode(value):
+                out.write(piece)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(name, path)
+    finally:
+        Path(name).unlink(missing_ok=True)
