@@ -23,6 +23,7 @@ def describe(task: Tarefa) -> tuple[str, str]:
 class Contexto:
     tarefa: Tarefa
     lotes_ok: list[str] = field(default_factory=list)
+    contados: set[str] = field(default_factory=set)
     itens_enviados: int = 0
     inicio: float = field(default_factory=time.monotonic)
     progresso: str = ''

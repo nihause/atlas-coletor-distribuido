@@ -23,3 +23,7 @@ Configurações, identidade, credenciais locais, preferências, filas, checkpoin
 Resumo distingue publicações selecionadas distintas, CNJs distintos, requisições DataJud e CNJs reutilizados do cache. Radar guarda indicadores declarados separadamente de seus contadores de persistência. A soma entre tarefas não equivale a CNJs globais distintos. Acontecimentos/assuntos continuam no motor universal do Radar, com origem/evidência/grau; desconhecido não significa inexistente. Não foi implementada interpretação jurídica completa de valores, conclusões periciais ou resultado vigente de cadeias complexas de recursos.
 
 Pré-lançamento: indisponibilidade real do DataJud impede validar nova admissão ponta a ponta em produção; falta homologação nos computadores físicos, transporte de originais grandes e acesso direto ao Atlas servidor separado. Não promover automaticamente ao canal estável enquanto esses impedimentos não forem tratados. Office permanece intacto. Instalar o pré-lançamento manualmente sobre o mesmo usuário/local, preservando --env; canal /releases/latest continua estável anterior.
+
+## Transporte 0.2.9
+
+Lotes maiores que 3 MiB usam o transporte segmentado do [contrato](CONTRATO-API.md). O original permanece no spool privado até a confirmação integral; os segmentos já persistidos são retomados. Teto inicial de 16 MiB por lote completo. Os limites anteriores descritos para 0.2.8 ficam substituídos somente nesta versão; excedentes continuam preservados/pendentes.

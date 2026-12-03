@@ -31,3 +31,7 @@ Servidor: Radar. Base: `https://SERVIDOR/radar/api/v1/coletores.php/<rota>`. Aut
 
 ## Compatibilidade
 Mudança incompatível = novo número de contrato. O servidor recusa contrato desconhecido com mensagem clara; o `verificar` detecta e a atualização (`scripts/atualizar-*`) resolve.
+
+## Transporte segmentado aditivo (0.2.9)
+
+POST `resultados/segmentos-status`, `resultados/segmento` e `resultados/segmentos-confirmar`: identidade/reserva iguais a resultados, com `chave`, `sha256` integral e `tamanho` em bytes UTF-8. Segmento acrescenta `indice` zero-based, `sha256_segmento` e `dados_base64`; tamanho de 512 KiB, último exato ao restante. Status devolve `recebidos`. Segmento devolve `segmento_persistido` e sempre `persistido=false`; somente confirmar com todos os segmentos/SHA corretos percorre a ingestão normal e devolve `persistido=true`. Teto inicial 16 MiB por lote JSON completo. Mesmo índice/chave com conteúdo diferente é recusado; perda de reserva impede retomada. Contrato 1 mantido por ser extensão opcional; coletores antigos continuam na rota resultados.

@@ -35,7 +35,7 @@ def _flat(v) -> list[dict]:
     return out
 
 
-MAX_DOCUMENTO = 4 * 1024 * 1024   # bytes UTF-8; acima disso o lote fica pendente, nunca segue reduzido
+MAX_DOCUMENTO = 16 * 1024 * 1024  # bytes UTF-8; acima disso fica preservado e pendente, sem resumo
 
 
 class DocumentoAcimaLimite(ValueError):
