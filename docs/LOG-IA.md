@@ -1,3 +1,10 @@
+## 2026-12-03 · Codex/GPT-6 · Release 0.2.8 publicada e verificada
+- **Pedido:** finalizar/publicar coleta integrada, preservar estado local e manter canal estável quando houver impedimentos de homologação.
+- **Causa / motivo:** fechar a publicação da tag após validação do PR #3 e verificar os arquivos efetivamente distribuídos.
+- **Mudou:** PR #3 integrado, commit/tag 946512121143939156c4201cb549242568cf0ed9/v0.2.8. Release oficial com oito arquivos e instaladores Windows/Ubuntu, manifestos Ed25519 e checksums. Notas em releases/v0.2.8.md; nenhuma mudança de binário/tag nesta confirmação documental.
+- **Testado:** CI 46942066239 aprovado: Linux 130/um omitido, Windows 131; segurança e upgrades Ubuntu 0.2.2–0.2.6/Windows 0.2.4–0.2.6 preservaram configuração, preferências, checkpoints, pendências e logs. Pacotes públicos baixados e verificados por assinatura, SHA256, tamanho, versão e plataforma contra versões anteriores. Sem instalação em computadores físicos ou precisão jurídica humana comprovada.
+- **Atenção:** pré-lançamento real https://github.com/nihause/atlas-coletor-distribuido/releases/tag/v0.2.8; /releases/latest permanece v0.2.5. Instalação manual sobre o mesmo usuário/local/--env, sem apagar dados. Impedimentos: fonte DataJud indisponível para nova admissão real, originais grandes e homologação física; recuperação/inteligência adicionais no Radar documentadas no projeto servidor, Office intacto.
+
 ## 2026-12-02 · Codex/GPT-6 · Preparar coleta integrada 0.2.8
 - **Pedido:** implementar DJEN principal/DataJud complementar, preservar bloqueio e estado local, publicar versão assinada.
 - **Causa / motivo:** páginas aguardavam o dia inteiro; pré-importação não era reservada ao Atlas; retomar DataJud repetia consulta e envio não tinha spool integral prévio.
