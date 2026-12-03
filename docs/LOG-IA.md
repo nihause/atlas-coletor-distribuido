@@ -1,3 +1,10 @@
+## 2026-12-03 · Codex/GPT-6 · Pré-lançamento 0.2.9 publicado e verificado
+- **Pedido:** publicar nova versão somente quando necessária ao transporte integral e preservar upgrades/configurações.
+- **Causa / motivo:** transporte segmentado exigiu alteração relevante no coletor; primeira execução de CI detectou asserções antigas de quantidade de versões de upgrade, corrigidas em 414a4f0.
+- **Mudou:** PR #4 integrado, tag v0.2.9 no commit 08c112b28744fb15ab4cd265f0c13d07badf06b6; notas de versão/contrato/coleta e documentação. Oito assets no GitHub; canal estável continua 0.2.5. Nenhuma máquina remota instalada.
+- **Testado:** CI 47107511583 aprovado (Linux 133/um omitido; Windows 134; seis origens Ubuntu e quatro Windows com pacote, segurança, GUI/reinstalação/desinstalação). Downloads reais Ed25519/SHA256/tamanho/plataforma aprovados. Servidor: treze verificações de segmentos e quatro HTTP Python/PHP real com original UTF-8 de 4.400.566 bytes em homologação; sem admissão indevida. NÃO houve instalação física nem operação 0.2.9 comprovada em PC do escritório.
+- **Atenção:** pré-lançamento manual; teto de 16 MiB por lote. Excedentes continuam privados/pendentes. Fragmentos persistidos aguardam política de retenção; contrato 1 e clientes antigos preservados. Notas em releases/v0.2.9.md.
+
 ## 2026-12-03 · Codex/GPT-6 · Transporte segmentado e preparação 0.2.9
 - **Pedido:** homologação operacional, originais grandes retomáveis e preservação de versões anteriores.
 - **Causa / motivo:** o limite de quatro MiB impedia o envio integral; spool pendente dependia de nova consulta à fonte para ser reenviado.

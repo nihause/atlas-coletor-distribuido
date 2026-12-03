@@ -65,3 +65,7 @@ O CI instala a 0.2.5 oficial antes da nova versão e compara arquivos sentinela 
 ## Pré-lançamento 0.2.8
 
 Mantém o canal estável separado. Veja [coleta integrada](COLETA-INTEGRADA.md) para cache, filas privadas, retomada e limites. O CI cobre todas as versões publicadas com pacote compatível. Instalação em PCs físicos continua uma ação local autorizada pelo usuário, sem apagar configuração/dados.
+
+## Pré-lançamento 0.2.9
+
+[Release oficial](https://github.com/nihause/atlas-coletor-distribuido/releases/tag/v0.2.9) com transporte segmentado e retomada; oito arquivos, CI Windows/Linux e assinaturas verificados. Mantém instalação manual do pré-lançamento, aplicativo fechado, mesmo usuário/local/`--env` e dados externos ao pacote. O canal estável continua 0.2.5. Instalação física ainda não realizada nesta entrega.
