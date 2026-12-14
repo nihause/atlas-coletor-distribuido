@@ -1,7 +1,8 @@
 ## 0.2.11 — em desenvolvimento, não publicada
 
 - Preparada confirmação da vaga DataJud por tarefa após a espera, com comparação da configuração de autenticação e recusa conservadora.
-- Homologação conjunta com servidor e testes em máquina física pendentes.
+- Em perda de comunicação, pedidos de vaga não são repetidos automaticamente e não se consulta a fonte sem confirmação.
+- Homologação física e deduplicação entre tarefas pendentes.
 
 ## 0.2.10 — 2026-12-03 — pré-lançamento
 

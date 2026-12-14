@@ -1,3 +1,10 @@
+## 2026-12-14 · Codex · Evitar repetição de autorização após perda de comunicação
+- **Pedido:** validar falhas de comunicação do protocolo distribuído sem gerar consultas redundantes.
+- **Causa / motivo:** a repetição automática genérica de POST podia reservar outra vaga após resposta perdida ou repetir a confirmação já consumida.
+- **Mudou:** `client.py` faz uma tentativa nas duas rotas de vaga segura; perda de rede falha de forma conservadora, e `tests/test_vaga_segura.py` cobre perda na reserva e na confirmação. Veja `docs/COLETA-INTEGRADA.md`.
+- **Testado:** cinco testes específicos e suíte completa sem rede com 142 aprovados e um omitido. O limitador real foi exercitado por HTTP com fonte simulada; não foram testados rede física, Windows, instalação ou publicação.
+- **Atenção:** mudança somente no desenvolvimento 0.2.11; demanda servidor compatível e teste físico. Se a resposta se perder após a reserva, a oportunidade é descartada e a tarefa depende de retentativa normal; nenhuma consulta é autorizada pela suposição.
+
 ## 2026-12-14 · Codex · Preparar revalidação DataJud no coletor
 - **Pedido:** confirmar imediatamente antes da consulta a autorização central e a configuração do coletor.
 - **Causa / motivo:** a 0.2.10 não verifica alterações de pausa ou reserva durante a espera por vaga.

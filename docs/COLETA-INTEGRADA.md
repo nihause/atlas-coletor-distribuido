@@ -1,6 +1,6 @@
 ## Vaga segura em desenvolvimento (0.2.11, não publicada)
 
-Para consultas DataJud, o cliente preparado pede vaga por tarefa e confirma após a espera, antes de chamar a fonte. O Radar compara a impressão da chave pública com sua configuração e confere reserva e pausas; falha de confirmação impede a consulta. Não há fallback ao protocolo antigo. A solução ainda depende de homologação HTTP, concorrência, empacotamento e teste físico, e não garante atomicidade com a fonte ou deduplicação entre tarefas diferentes. A versão 0.2.10 já publicada permanece disponível.
+Para consultas DataJud, o cliente preparado pede vaga por tarefa e confirma após a espera, antes de chamar a fonte. O Radar compara a impressão da chave pública com sua configuração e confere reserva e pausas; falha de confirmação impede a consulta. Não há fallback ao protocolo antigo. As rotas e o cliente foram testados por HTTP isolado; duas reservas concorrentes usaram o orçamento compartilhado e perdas simuladas antes ou depois da autorização impediram chamada externa. Falhas de comunicação não repetem o pedido automaticamente. A solução ainda depende de deduplicação entre tarefas, empacotamento e teste físico, e não garante atomicidade com a fonte ou deduplicação entre tarefas diferentes. A versão 0.2.10 já publicada permanece disponível.
 
 # Coleta integrada DJEN + DataJud — 0.2.8
 
