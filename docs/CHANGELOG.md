@@ -1,3 +1,8 @@
+## 0.2.11 — em desenvolvimento, não publicada
+
+- Preparada confirmação da vaga DataJud por tarefa após a espera, com comparação da configuração de autenticação e recusa conservadora.
+- Homologação conjunta com servidor e testes em máquina física pendentes.
+
 ## 0.2.10 — 2026-12-03 — pré-lançamento
 
 - Atualização pública sem token GitHub, canal estável/pré-lançamento, spool de lotes em blocos e preservação de preferências. Detalhes: [v0.2.10](releases/v0.2.10.md).

@@ -184,5 +184,11 @@ class RadarClient:
     async def vaga(self, fonte: str) -> dict:
         return await self._call("POST", "limites/vaga", {"coletor": self.cfg.worker_name, "fonte": fonte})
 
+    async def vaga_segura(self, tarefa_id: int, token: str, chave_sha256: str) -> dict:
+        return await self._call("POST", "limites/vaga-segura", {"coletor": self.cfg.worker_name, "tarefa_id": tarefa_id, "lease_token": token, "chave_sha256": chave_sha256})
+
+    async def confirmar_vaga(self, tarefa_id: int, token: str, chave_sha256: str, permissao: str) -> dict:
+        return await self._call("POST", "limites/confirmar-vaga", {"coletor": self.cfg.worker_name, "tarefa_id": tarefa_id, "lease_token": token, "chave_sha256": chave_sha256, "permissao": permissao})
+
     async def resultado_fonte(self, fonte: str, http: int, ms: float, retry_after: int | None = None) -> dict:
         return await self._call("POST", "limites/resultado", {"coletor": self.cfg.worker_name, "fonte": fonte, "http": http, "ms": ms, "retry_after": retry_after}, tentativas=2)

@@ -1,3 +1,10 @@
+## 2026-12-14 · Codex · Preparar revalidação DataJud no coletor
+- **Pedido:** confirmar imediatamente antes da consulta a autorização central e a configuração do coletor.
+- **Causa / motivo:** a 0.2.10 não verifica alterações de pausa ou reserva durante a espera por vaga.
+- **Mudou:** `client.py`, `collectors/limite.py` e `worker.py` preparam protocolo por tarefa, impressão da chave e confirmação de uso único; versão de desenvolvimento 0.2.11 em `pyproject.toml` e `__init__.py`; testes em `tests/test_vaga_segura.py` e servidor fictício ajustado. Detalhes em `docs/COLETA-INTEGRADA.md` e `docs/CHANGELOG.md`.
+- **Testado:** suíte sem rede 140 aprovados e um omitido (Windows); os três cenários novos verificam que recusa ou permissão ausente impede a chamada. Primeira execução teve dois erros porque o servidor fictício não conhecia as rotas, corrigido e suíte repetida. NÃO testados HTTP conjunto com o Radar, concorrência real, instalação física, empacotamento ou Windows.
+- **Atenção:** desenvolvimento local sem publicação ou instalação. Requer servidor preparado compatível; clientes antigos permanecem com comportamento anterior. A impressão compara a configuração com a chave no Radar, sem provar o valor efetivamente enviado à fonte; janela de rede residual e deduplicação entre tarefas distintas permanecem. Nenhum dado real ou chave foi incluído nos testes.
+
 ## 2026-12-03 · Codex/GPT-6 · Pré-lançamento 0.2.9 publicado e verificado
 - **Pedido:** publicar nova versão somente quando necessária ao transporte integral e preservar upgrades/configurações.
 - **Causa / motivo:** transporte segmentado exigiu alteração relevante no coletor; primeira execução de CI detectou asserções antigas de quantidade de versões de upgrade, corrigidas em 414a4f0.

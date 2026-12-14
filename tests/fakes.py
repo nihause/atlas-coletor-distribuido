@@ -82,7 +82,7 @@ class FakeRadar:
         rota = req.url.path.split("/coletores.php/")[1]
         corpo = json.loads(req.content) if req.content else dict(req.url.params)
         self.chamadas.append((rota, corpo))
-        h = getattr(self, "_h_" + rota.replace("/", "_"))
+        h = getattr(self, "_h_" + rota.replace("/", "_").replace("-", "_"))
         return h(corpo)
 
     # ---- rotas -----------------------------------------------------------------------------------------------------------
@@ -160,6 +160,22 @@ class FakeRadar:
         self.proxima_vaga[f] = vaga + intervalo
         self.vagas[f].append(vaga)
         return self._resp(200, {"espera_s": vaga - self.r.t, "pausa": False, "limite_min": self.limite_min[f]})
+
+    def _h_limites_vaga_segura(self, c):
+        _, erro = self._lease(c)
+        if erro:
+            return erro
+        resposta = self._h_limites_vaga({"fonte": "datajud"})
+        dados = json.loads(resposta.content)["dados"]
+        if not dados["pausa"]:
+            dados["permissao"] = "permissao-de-teste"
+        return self._resp(200, dados)
+
+    def _h_limites_confirmar_vaga(self, c):
+        _, erro = self._lease(c)
+        if erro:
+            return erro
+        return self._resp(200, {"autorizada": c.get("permissao") == "permissao-de-teste"})
 
     def _h_limites_resultado(self, c):
         if c["http"] == 429:

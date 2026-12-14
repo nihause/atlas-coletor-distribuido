@@ -40,19 +40,22 @@ class Resposta:
 
 
 class Limitador:
-    def __init__(self, client: RadarClient, fonte: str, sleep: Callable[[float], Awaitable] = asyncio.sleep, max_espera: float = 300.0, progresso=None):
+    def __init__(self, client: RadarClient, fonte: str, sleep: Callable[[float], Awaitable] = asyncio.sleep, max_espera: float = 300.0, progresso=None, seguranca=None):
         self.client, self.fonte, self._sleep, self.max_espera = client, fonte, sleep, max_espera
         self.progresso = progresso
+        self.seguranca = seguranca
         self._ok_sem_relato = 0
         self.requisicoes = 0
 
     async def _aguardar_vaga(self) -> None:
         total = 0.0
         while True:
-            v = await self.client.vaga(self.fonte)
+            v = await self.client.vaga_segura(*self.seguranca) if self.seguranca else await self.client.vaga(self.fonte)
             espera = float(v.get("espera_s", 0))
-            if espera <= 0:
+            if espera <= 0 and not v.get("pausa") and not self.seguranca:
                 return
+            if espera <= 0 and v.get("pausa"):
+                raise FonteIndisponivel(f"{self.fonte}: autorização indisponível")
             total += espera
             if total > self.max_espera:
                 raise FonteIndisponivel(f"{self.fonte}: espera acumulada acima de {self.max_espera:.0f}s ({v.get('motivo', 'limite')})")
@@ -64,7 +67,14 @@ class Limitador:
                 await self._sleep(parcela)
                 restante -= parcela
             if not v.get("pausa"):
-                return   # a vaga foi reservada para este instante: pode ir
+                if self.seguranca:
+                    permissao = v.get("permissao")
+                    if not isinstance(permissao, str) or not permissao:
+                        raise FonteIndisponivel(f"{self.fonte}: autorização ausente")
+                    confirmacao = await self.client.confirmar_vaga(*self.seguranca, permissao)
+                    if not confirmacao.get("autorizada"):
+                        raise FonteIndisponivel(f"{self.fonte}: autorização recusada")
+                return
 
     async def requisitar(self, fazer: Callable[[], Awaitable[Resposta]]) -> Resposta:
         await self._aguardar_vaga()

@@ -358,7 +358,7 @@ class Worker:
         if not self.cfg.datajud_api_key.get_secret_value() and not p.somente_local:
             raise Rejected("DATAJUD_API_KEY não configurada neste computador")
         progresso = lambda **dados: self.atualizar_progresso(ctx, **dados)
-        limite = Limitador(self.client, "datajud", self._sleep, progresso=progresso)
+        limite = Limitador(self.client, "datajud", self._sleep, progresso=progresso, seguranca=(ctx.tarefa.id, ctx.tarefa.lease_token, hashlib.sha256(self.cfg.datajud_api_key.get_secret_value().encode()).hexdigest()))
         coletor = DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso, preservar=self._preservar_documento, cache_dir=self.cfg.state_dir / "datajud-cache")
         regs, nao = await coletor.lote(p)
         for i, lote in self._lotes_datajud(regs):
