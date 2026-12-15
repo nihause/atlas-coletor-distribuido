@@ -1,3 +1,10 @@
+## 2026-12-15 · Codex · Preparação de metadados de sigilo no coletor
+- **Pedido:** preservar e encaminhar metadados de respostas restritas antes do descarte, com recuperação de falhas.
+- **Causa / motivo:** `collectors/datajud.py` descartava a resposta, enquanto o Radar atual confirma lotes sem registrar sigilo; tratá-lo como confirmado perderia o evento.
+- **Mudou:** `src/atlas_worker/collectors/datajud.py` extrai metadados mínimos; `src/atlas_worker/worker.py` prepara spool privado e impede confirmação pelo protocolo antigo; testes dirigidos e limites em `docs/sigilo-coletor.md`.
+- **Testado:** testes de metadados, bloqueio de confirmação antiga, retomada do spool existente e ausência de segredos; 4 aprovados. Não testados o fluxo de ponta a ponta, transição para público, comunicação real, Windows, implantação ou carga.
+- **Atenção:** código não implantado nem liberado: falta confirmação específica do Radar e envio automático; ativar agora pode deixar tarefas aguardando. Nenhum conteúdo processual restrito é incluído no metadado. Backups fora do escopo.
+
 ## 2026-12-14 · Codex · Evitar repetição de autorização após perda de comunicação
 - **Pedido:** validar falhas de comunicação do protocolo distribuído sem gerar consultas redundantes.
 - **Causa / motivo:** a repetição automática genérica de POST podia reservar outra vaga após resposta perdida ou repetir a confirmação já consumida.

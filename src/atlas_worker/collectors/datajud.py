@@ -25,10 +25,11 @@ class LoteIncompleto(Exception):
 
 
 class DataJud:
-    def __init__(self, limitador: Limitador, http: httpx.AsyncClient, api_key: str, progresso=None, preservar=None, cache_dir: Path | None = None):
+    def __init__(self, limitador: Limitador, http: httpx.AsyncClient, api_key: str, progresso=None, preservar=None, cache_dir: Path | None = None, preservar_sigilo=None):
         self.lim, self.http, self.api_key = limitador, http, api_key
         self.progresso = progresso
         self.preservar = preservar
+        self.preservar_sigilo = preservar_sigilo
         self.consultas = 0
         self.cache_dir = cache_dir
         self.consultas_evitadas = 0
@@ -119,7 +120,17 @@ class DataJud:
             numero = re.sub(r"\D", "", str(original.get("numeroProcesso", "")))
             if numero not in pedidos:
                 continue
-            if int(original.get("nivelSigilo") or 0) > 0:
+            nivel = original.get("nivelSigilo")
+            nivel_explicito = (type(nivel) is int or (isinstance(nivel, str) and nivel.isascii() and nivel.isdigit()))
+            if nivel_explicito and int(nivel) > 0:
+                if self.preservar_sigilo is not None:
+                    # Apenas metadados explícitos; nunca passar o documento à persistência.
+                    atualizado = str(original.get("dataHoraUltimaAtualizacao") or "")
+                    if len(atualizado) > 40 or not re.fullmatch(r"[0-9TZ:.+\-]*", atualizado):
+                        atualizado = ""
+                    self.preservar_sigilo({"numero_cnj": numero, "nivel_sigilo": int(nivel),
+                        "documento_hash": hashlib.sha256(str(original.get("id") or h.get("_id") or "").encode()).hexdigest(),
+                        "atualizado_fonte": atualizado})
                 achados.add(numero)  # não salva nem envia documento restrito
                 continue
             try:

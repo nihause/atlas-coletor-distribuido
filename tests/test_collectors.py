@@ -272,3 +272,18 @@ async def test_total_maior_que_pagina_curta_nao_e_conclusao():
     with pytest.raises(ErroDjen, match='incompleta'):
         await _tudo(d, _params())
     await cl.aclose()
+
+async def test_sigilo_metadados_sao_preservados_antes_do_descarte():
+    relogio = Relogio()
+    srv, fonte = FakeRadar(relogio), FakeFontes()
+    documento = doc(CNJ(2), sigilo=3)
+    documento["segredo_exclusivo"] = "NÃO PERSISTIR"
+    fonte.datajud = {CNJ(2): documento}
+    cliente = RadarClient(_cfg(), transport=srv.transporte(), sleep=relogio.dormir)
+    capturados = []
+    dj = DataJud(Limitador(cliente, "datajud", relogio.dormir), httpx.AsyncClient(transport=fonte.transporte()), "k", preservar_sigilo=capturados.append)
+    regs, nao = await dj.lote(ParamsDatajudLote(tribunal="TJPR", alias="api_publica_tjpr", cnjs=[CNJ(2)]))
+    assert regs == [] and nao == []
+    assert len(capturados) == 1 and capturados[0]["numero_cnj"] == CNJ(2) and capturados[0]["nivel_sigilo"] == 3
+    assert "NÃO PERSISTIR" not in json.dumps(capturados, ensure_ascii=False)
+    await cliente.aclose()

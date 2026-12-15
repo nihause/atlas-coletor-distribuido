@@ -76,3 +76,17 @@ async def test_confirmacao_ausente_e_teto_nao_sao_sucesso(cfg, mundo):
         with pytest.raises(ServerUnavailable): await cl.resultados_segmentados(1, 'x', 'y', b'x'*(16*1024*1024+1))
     finally:
         await cl.aclose(); await w.http.aclose()
+
+async def test_sigilo_nao_e_confirmado_pelo_protocolo_antigo(cfg, mundo):
+    w, cl = novo_worker(cfg, mundo)
+    t = Tarefa(id=1, tipo='datajud_lote', params={'tribunal': 'TJPR', 'cnjs': ['0'*19+'1'], 'alias':'api_publica_tjpr'}, lease_token='x'*32, lease_ate='2099-01-01')
+    ctx = Contexto(t)
+    path = cfg.state_dir/'envios-pendentes'/'1'/'sigilo-teste.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('[{"nivel_sigilo":1}]')
+    try:
+        with pytest.raises(ServerUnavailable):
+            await w._entregar(ctx, 'sigilo-teste', None)
+        assert path.exists() and ctx.lotes_ok == []
+    finally:
+        await cl.aclose(); await w.http.aclose()

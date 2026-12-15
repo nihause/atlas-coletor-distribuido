@@ -286,6 +286,10 @@ class Worker:
     async def _entregar(self, ctx: Contexto, chave: str, lote: list[dict] | None) -> None:
         from .config_store import atomic_private_json
         path = self.cfg.state_dir / "envios-pendentes" / str(ctx.tarefa.id) / f"{chave}.json"
+        if chave.startswith("sigilo-"):
+            # O protocolo atual confirma o lote mesmo quando descarta sigilo.
+            # Preservar o spool até existir confirmação específica do Radar.
+            raise ServerUnavailable("Radar não confirma eventos de sigilo; metadados preservados.")
         quantidade = len(lote) if lote is not None else 0
         if chave not in ctx.lotes_ok:
             # Na retomada, transmite o arquivo existente sem reconstruir o lote inteiro.
@@ -359,8 +363,18 @@ class Worker:
             raise Rejected("DATAJUD_API_KEY não configurada neste computador")
         progresso = lambda **dados: self.atualizar_progresso(ctx, **dados)
         limite = Limitador(self.client, "datajud", self._sleep, progresso=progresso, seguranca=(ctx.tarefa.id, ctx.tarefa.lease_token, hashlib.sha256(self.cfg.datajud_api_key.get_secret_value().encode()).hexdigest()))
-        coletor = DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso, preservar=self._preservar_documento, cache_dir=self.cfg.state_dir / "datajud-cache")
+        def preservar_sigilo(meta):
+            from .config_store import atomic_private_json
+            # Usa o spool durável existente, com prefixo não enviado pelo protocolo antigo.
+            meta["tribunal"] = p.tribunal
+            chave = "sigilo-" + hashlib.sha256(json.dumps(meta, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+            path = self.cfg.state_dir / "envios-pendentes" / str(ctx.tarefa.id) / f"{chave}.json"
+            if not path.exists():
+                atomic_private_json(path, [meta])
+        coletor = DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso, preservar=self._preservar_documento, cache_dir=self.cfg.state_dir / "datajud-cache", preservar_sigilo=preservar_sigilo)
         regs, nao = await coletor.lote(p)
+        if any((self.cfg.state_dir / "envios-pendentes" / str(ctx.tarefa.id)).glob("sigilo-*.json")):
+            raise ServerUnavailable("Radar não confirma eventos de sigilo; metadados preservados.")
         for i, lote in self._lotes_datajud(regs):
             self._checar_pausa()
             conteudo = json.dumps(lote, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
