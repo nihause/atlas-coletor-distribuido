@@ -1,3 +1,10 @@
+## 2026-12-15 · Codex · Validação HTTP e preparação de distribuição 0.2.11
+- **Pedido:** validar a comunicação de sigilo e disponibilizar um coletor piloto após o receptor.
+- **Causa / motivo:** o receptor precisava confirmar persistência antes de o coletor apagar o spool.
+- **Mudou:** notas `docs/releases/v0.2.11.md`; preparação de distribuição dos commits `4675160` e `6e7a939`. No Radar, receptor `3416c0e` e tabelas independentes implantados.
+- **Testado:** teste HTTP em homologação com cliente e endpoint reais: commit, resposta simuladamente perdida, retentativa automática após expiração, uma observação e uma entrada na fila. Testes dirigidos anteriores: 4 aprovados. Não testados evento oficial real de produção, revalidação, Windows ou instalação no PC1.
+- **Atenção:** contagens continuam pendentes e revalidação automática desativada; não se provou recebimento de evento real nem operação em piloto. Backups fora do escopo.
+
 ## 2026-12-15 · Codex · Confirmação específica preparada para sigilo
 - **Pedido:** entregar eventos ao Radar com confirmação durável e retentativa, sem bloquear a coleta.
 - **Causa / motivo:** a confirmação genérica anterior não assegurava o registro do evento.
