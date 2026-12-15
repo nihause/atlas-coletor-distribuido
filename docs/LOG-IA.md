@@ -1,3 +1,10 @@
+## 2026-12-15 · Codex · Confirmação específica preparada para sigilo
+- **Pedido:** entregar eventos ao Radar com confirmação durável e retentativa, sem bloquear a coleta.
+- **Causa / motivo:** a confirmação genérica anterior não assegurava o registro do evento.
+- **Mudou:** `src/atlas_worker/worker.py` exige confirmação específica, reenvia o spool e retoma mesmo após expiração; `tests/test_segmentos.py` cobre a falha e a retomada; limites em `docs/sigilo-coletor.md`.
+- **Testado:** quatro testes diretamente relacionados, com falha de comunicação simulada, confirmação antiga, reserva perdida e extração de metadados; passaram. Não testados HTTP Atlas–Radar real, operação sustentada, Windows ou instalação.
+- **Atenção:** alteração não implantada nem versão publicada; falta comprovar fluxo integrado e impacto em produção. Não há teste de sigiloso para público; revalidação e contagens seguem pendentes. Backups fora do escopo.
+
 ## 2026-12-15 · Codex · Preparação de metadados de sigilo no coletor
 - **Pedido:** preservar e encaminhar metadados de respostas restritas antes do descarte, com recuperação de falhas.
 - **Causa / motivo:** `collectors/datajud.py` descartava a resposta, enquanto o Radar atual confirma lotes sem registrar sigilo; tratá-lo como confirmado perderia o evento.

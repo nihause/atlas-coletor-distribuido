@@ -185,6 +185,11 @@ class Worker:
             if t["id"] in self.ativas:
                 continue
             try:
+                # O receptor aceita apenas o evento da tarefa original, mesmo
+                # depois de vencida a reserva; nunca retoma os dados da tarefa.
+                ctx = Contexto(Tarefa.model_validate(t), self.ck.carregar(t["id"]))
+                for arquivo in sorted((self.cfg.state_dir / "envios-pendentes" / str(t["id"])).glob("sigilo-*.json")):
+                    await self._entregar(ctx, arquivo.stem, None)
                 await self.client.renovar(t["id"], t["lease_token"], "retomada após reinício")
             except (LeaseLost, NotFound):
                 log.info("tarefa %s não é mais deste coletor; descartada", t["id"])
@@ -219,7 +224,8 @@ class Worker:
             log.info("tarefa %s concluída: %s", tarefa.id, {k: v for k, v in resumo.items() if isinstance(v, (int, float))})
         except (LeaseLost, NotFound) as e:
             log.warning("tarefa %s abandonada (reserva perdida): %s", tarefa.id, e)
-            self.ck.remover(tarefa.id)
+            if not any((self.cfg.state_dir / "envios-pendentes" / str(tarefa.id)).glob("sigilo-*.json")):
+                self.ck.remover(tarefa.id)
         except Unauthorized:
             self._perdeu_acesso()
         except Devolver:
@@ -287,9 +293,13 @@ class Worker:
         from .config_store import atomic_private_json
         path = self.cfg.state_dir / "envios-pendentes" / str(ctx.tarefa.id) / f"{chave}.json"
         if chave.startswith("sigilo-"):
-            # O protocolo atual confirma o lote mesmo quando descarta sigilo.
-            # Preservar o spool até existir confirmação específica do Radar.
-            raise ServerUnavailable("Radar não confirma eventos de sigilo; metadados preservados.")
+            # Confirmação genérica de servidores antigos não comprova a gravação do evento.
+            dados = json.loads(path.read_text(encoding="utf-8")) if lote is None else lote
+            resposta = await self.client.resultados(ctx.tarefa.id, ctx.tarefa.lease_token, chave, dados)
+            if resposta.get("sigilo_persistido") is not True:
+                raise ServerUnavailable("Radar não confirmou o evento de sigilo; metadados preservados.")
+            path.unlink(missing_ok=True)
+            return
         quantidade = len(lote) if lote is not None else 0
         if chave not in ctx.lotes_ok:
             # Na retomada, transmite o arquivo existente sem reconstruir o lote inteiro.
@@ -373,12 +383,12 @@ class Worker:
                 atomic_private_json(path, [meta])
         coletor = DataJud(limite, self.http, self.cfg.datajud_api_key.get_secret_value(), progresso=progresso, preservar=self._preservar_documento, cache_dir=self.cfg.state_dir / "datajud-cache", preservar_sigilo=preservar_sigilo)
         regs, nao = await coletor.lote(p)
-        if any((self.cfg.state_dir / "envios-pendentes" / str(ctx.tarefa.id)).glob("sigilo-*.json")):
-            raise ServerUnavailable("Radar não confirma eventos de sigilo; metadados preservados.")
         for i, lote in self._lotes_datajud(regs):
             self._checar_pausa()
             conteudo = json.dumps(lote, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
             chave = "integral-v2-" + hashlib.sha256(conteudo.encode()).hexdigest()[:24]
             await self._entregar(ctx, chave, lote)
+        for pendente in sorted((self.cfg.state_dir / "envios-pendentes" / str(ctx.tarefa.id)).glob("sigilo-*.json")):
+            await self._entregar(ctx, pendente.stem, None)
         self.metrics.requisicoes["datajud"] += limite.requisicoes
         return {"encontrados": sorted({r["numero_cnj"] for r in regs}), "nao_localizados": nao, "itens_enviados": ctx.itens_enviados, "consultas_externas": coletor.consultas, "cnjs_cache_local": coletor.consultas_evitadas, "documentos_completos": len(regs)}

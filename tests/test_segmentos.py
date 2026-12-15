@@ -84,9 +84,53 @@ async def test_sigilo_nao_e_confirmado_pelo_protocolo_antigo(cfg, mundo):
     path = cfg.state_dir/'envios-pendentes'/'1'/'sigilo-teste.json'
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text('[{"nivel_sigilo":1}]')
+    async def confirmacao_antiga(*args): return {"persistido": True}
+    cl.resultados = confirmacao_antiga
     try:
         with pytest.raises(ServerUnavailable):
             await w._entregar(ctx, 'sigilo-teste', None)
         assert path.exists() and ctx.lotes_ok == []
+    finally:
+        await cl.aclose(); await w.http.aclose()
+
+async def test_sigilo_reenvio_apos_falha_e_confirmacao_especifica(cfg, mundo):
+    w, cl = novo_worker(cfg, mundo)
+    t = Tarefa(id=1, tipo='datajud_lote', params={'tribunal': 'TJPR', 'cnjs': ['0'*19+'1'], 'alias':'api_publica_tjpr'}, lease_token='x'*32, lease_ate='2099-01-01')
+    ctx = Contexto(t)
+    path = cfg.state_dir/'envios-pendentes'/'1'/'sigilo-teste.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('[{"nivel_sigilo":1}]')
+    async def falhar(*args): raise ServerUnavailable('rede indisponível')
+    cl.resultados = falhar
+    try:
+        with pytest.raises(ServerUnavailable): await w._entregar(ctx, 'sigilo-teste', None)
+        assert path.exists()
+        async def confirmar(*args): return {'persistido': True, 'sigilo_persistido': True}
+        cl.resultados = confirmar
+        await w._entregar(ctx, 'sigilo-teste', None)
+        assert not path.exists()
+    finally:
+        await cl.aclose(); await w.http.aclose()
+
+async def test_sigilo_retomado_automaticamente_apos_perda_da_reserva(cfg, mundo):
+    from atlas_worker.client import LeaseLost
+    w, cl = novo_worker(cfg, mundo)
+    t = Tarefa(id=1, tipo='datajud_lote', params={'tribunal': 'TJPR', 'cnjs': ['0'*19+'1'], 'alias':'api_publica_tjpr'}, lease_token='x'*32, lease_ate='2099-01-01')
+    w.ck.salvar(t.model_dump(mode='json'), [])
+    path = cfg.state_dir/'envios-pendentes'/'1'/'sigilo-teste.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('[{"nivel_sigilo":1}]')
+    chamadas = []
+    async def tentativa(*args):
+        chamadas.append(1)
+        if len(chamadas) == 1: raise ServerUnavailable('rede')
+        return {'persistido': True, 'sigilo_persistido': True}
+    async def expirada(*args): raise LeaseLost('expirada')
+    cl.resultados, cl.renovar = tentativa, expirada
+    try:
+        await w._retomar_pendentes()
+        assert path.exists() and w.ck.pendentes()
+        await w._retomar_pendentes()
+        assert not path.exists() and not w.ck.pendentes() and len(chamadas) == 2
     finally:
         await cl.aclose(); await w.http.aclose()
