@@ -1,3 +1,10 @@
+## 2026-12-15 · Codex · Release assinado 0.2.11 disponível
+- **Pedido:** disponibilizar coletor piloto após a instalação do receptor de eventos de sigilo.
+- **Causa / motivo:** o PC1 precisa de pacote atualizado para enviar metadados com confirmação específica.
+- **Mudou:** publicação GitHub `v0.2.11` no commit `8911556`, pré-lançamento com pacotes Linux e Windows e manifestos assinados. Detalhes em `docs/releases/v0.2.11.md`.
+- **Testado:** workflow `49635252940` aprovado nos três jobs; assinaturas dos dois manifestos baixados verificadas com chave pública incorporada; teste HTTP integrado em homologação. Não testados instalação no PC1, evento oficial em produção nem revalidação automática.
+- **Atenção:** receptor Radar implantado; instalação piloto depende de operação no PC1. Fila de sigilo ainda sem evento real, contagens pendentes. Backups fora do escopo.
+
 ## 2026-12-15 · Codex · Validação HTTP e preparação de distribuição 0.2.11
 - **Pedido:** validar a comunicação de sigilo e disponibilizar um coletor piloto após o receptor.
 - **Causa / motivo:** o receptor precisava confirmar persistência antes de o coletor apagar o spool.
