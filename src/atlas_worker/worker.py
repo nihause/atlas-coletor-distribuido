@@ -301,6 +301,16 @@ class Worker:
             path.unlink(missing_ok=True)
             return
         quantidade = len(lote) if lote is not None else 0
+        if lote is None and chave in ctx.lotes_ok and chave not in ctx.contados:
+            # A confirmação pode ter sido registrada antes da remoção do spool.
+            # Recupera a contagem antes de remover o arquivo, inclusive após reinício.
+            try:
+                recuperado = json.loads(path.read_text(encoding="utf-8"))
+                if not isinstance(recuperado, list):
+                    raise ValueError("Lote pendente não é uma lista")
+                quantidade = len(recuperado)
+            except (OSError, ValueError) as e:
+                raise ServerUnavailable("Lote confirmado sem contagem recuperável; spool preservado.") from e
         if chave not in ctx.lotes_ok:
             # Na retomada, transmite o arquivo existente sem reconstruir o lote inteiro.
             if lote is not None:

@@ -77,6 +77,35 @@ async def test_confirmacao_ausente_e_teto_nao_sao_sucesso(cfg, mundo):
     finally:
         await cl.aclose(); await w.http.aclose()
 
+async def test_retomada_entre_checkpoint_e_remocao_do_spool(cfg, mundo):
+    w, cl = novo_worker(cfg, mundo)
+    t = Tarefa(id=1, tipo='datajud_lote', params={'tribunal': 'TJPR', 'cnjs': ['0'*19+'1'], 'alias':'api_publica_tjpr'}, lease_token='x'*32, lease_ate='2099-01-01')
+    ctx = Contexto(t, ['confirmado'])
+    path = cfg.state_dir/'envios-pendentes'/'1'/'confirmado.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lote = [{'numero_cnj': '0'*19+'1'}, {'numero_cnj': '0'*19+'1'}]
+    path.write_text(json.dumps(lote))
+    try:
+        await w._entregar(ctx, 'confirmado', None)
+        await w._entregar(ctx, 'confirmado', lote)
+        assert ctx.itens_enviados == 2 and not path.exists()
+    finally:
+        await cl.aclose(); await w.http.aclose()
+
+async def test_retomada_preserva_spool_confirmado_invalido(cfg, mundo):
+    w, cl = novo_worker(cfg, mundo)
+    t = Tarefa(id=1, tipo='datajud_lote', params={'tribunal': 'TJPR', 'cnjs': ['0'*19+'1'], 'alias':'api_publica_tjpr'}, lease_token='x'*32, lease_ate='2099-01-01')
+    ctx = Contexto(t, ['confirmado'])
+    path = cfg.state_dir/'envios-pendentes'/'1'/'confirmado.json'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{inválido')
+    try:
+        with pytest.raises(ServerUnavailable):
+            await w._entregar(ctx, 'confirmado', None)
+        assert path.exists() and ctx.itens_enviados == 0 and not ctx.contados
+    finally:
+        await cl.aclose(); await w.http.aclose()
+
 async def test_sigilo_nao_e_confirmado_pelo_protocolo_antigo(cfg, mundo):
     w, cl = novo_worker(cfg, mundo)
     t = Tarefa(id=1, tipo='datajud_lote', params={'tribunal': 'TJPR', 'cnjs': ['0'*19+'1'], 'alias':'api_publica_tjpr'}, lease_token='x'*32, lease_ate='2099-01-01')
