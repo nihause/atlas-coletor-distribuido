@@ -1,6 +1,6 @@
-## 0.2.12 — 2026-12-17 — validação de publicação
+## 0.2.12 — 2026-12-17 — pré-lançamento
 
-- Corrige contagem na retomada de lote confirmado antes da exclusão do arquivo local; preserva arquivos inválidos. Veja [v0.2.12](releases/v0.2.12.md). A disponibilidade depende da conclusão do CI e da assinatura dos pacotes.
+- Corrige contagem na retomada de lote confirmado antes da exclusão do arquivo local; preserva arquivos inválidos. Veja [v0.2.12](releases/v0.2.12.md). CI Linux e Windows aprovado; manifestos assinados e pacotes conferidos. Instalação física ainda não testada.
 
 ## 0.2.11 — em desenvolvimento, não publicada
 

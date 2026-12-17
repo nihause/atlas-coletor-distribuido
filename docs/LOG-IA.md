@@ -1,3 +1,10 @@
+## 2026-12-17 · Codex · Publica pré-lançamento 0.2.12
+- **Pedido:** publicar versão assinada após validar a correção de retomada.
+- **Causa / motivo:** disponibilizar o coletor testado aos canais existentes.
+- **Mudou:** tag `v0.2.12` no commit `ace96f0`, Release oficial e arquivos locais em `~/Downloads/atlas-coletor/0.2.12`; detalhes em `docs/releases/v0.2.12.md`.
+- **Testado:** CI 50112000171 aprovou Linux, Windows e publicação; ambos manifestos Ed25519, tamanhos e SHA-256 dos dois pacotes baixados conferem. Radar selecionou a tag no canal de pré-lançamento. Não testadas instalação física no PC1, interface autenticada ou operação sustentada.
+- **Atenção:** Dropbox SMB não estava montado e não recebeu os pacotes; canal estável não foi promovido. O protocolo distribuído completo continua pendente.
+
 ## 2026-12-17 · Codex · Corrige retomada de lote confirmado
 - **Pedido:** corrigir retomada e confirmação de lotes do Atlas.
 - **Causa / motivo:** interrupção depois do checkpoint de confirmação e antes da remoção do arquivo fazia a retomada contabilizar zero itens e impedir a conclusão.
