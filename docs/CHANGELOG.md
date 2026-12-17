@@ -1,3 +1,7 @@
+## 0.2.12 — 2026-12-17 — validação de publicação
+
+- Corrige contagem na retomada de lote confirmado antes da exclusão do arquivo local; preserva arquivos inválidos. Veja [v0.2.12](releases/v0.2.12.md). A disponibilidade depende da conclusão do CI e da assinatura dos pacotes.
+
 ## 0.2.11 — em desenvolvimento, não publicada
 
 - Preparada confirmação da vaga DataJud por tarefa após a espera, com comparação da configuração de autenticação e recusa conservadora.

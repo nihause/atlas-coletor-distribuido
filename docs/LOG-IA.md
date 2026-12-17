@@ -1,7 +1,7 @@
 ## 2026-12-17 · Codex · Corrige retomada de lote confirmado
 - **Pedido:** corrigir retomada e confirmação de lotes do Atlas.
 - **Causa / motivo:** interrupção depois do checkpoint de confirmação e antes da remoção do arquivo fazia a retomada contabilizar zero itens e impedir a conclusão.
-- **Mudou:** `src/atlas_worker/worker.py` recupera a contagem do lote confirmado antes de remover o arquivo; `tests/test_segmentos.py` cobre retomada e arquivo inválido. Versão 0.2.12 preparada em `pyproject.toml` e `src/atlas_worker/__init__.py`; notas em `docs/releases/v0.2.12.md`.
+- **Mudou:** `docs/CHANGELOG.md` registra a versão; `src/atlas_worker/worker.py` recupera a contagem do lote confirmado antes de remover o arquivo; `tests/test_segmentos.py` cobre retomada e arquivo inválido. Versão 0.2.12 preparada em `pyproject.toml` e `src/atlas_worker/__init__.py`; notas em `docs/releases/v0.2.12.md`.
 - **Testado:** 148 testes passaram e um foi ignorado no Linux local; sem teste físico do PC1, Windows ou comunicação real após reinício nesta etapa.
 - **Atenção:** arquivo inválido permanece preservado e impede conclusão insegura. A publicação depende dos testes e assinaturas do CI; protocolo de início externo e deduplicação distribuída continuam pendentes.
 
